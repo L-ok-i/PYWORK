@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Вход через Telegram — PyWork</title>
+    <style>
+        body { font-family: system-ui, -apple-system, sans-serif; max-width: 500px; margin: 50px auto; padding: 20px; }
+        h2 { text-align: center; }
+        .card { border: 1px solid #ddd; padding: 30px; border-radius: 8px; margin-bottom: 20px; text-align: center; }
+        .error { color: #dc3545; margin-bottom: 15px; }
+        .success { color: #28a745; margin-bottom: 15px; }
+        .info { background: #e7f3ff; padding: 15px; border-radius: 4px; margin-top: 20px; font-size: 14px; }
+        .btn-back { display: inline-block; margin-top: 20px; padding: 10px 20px; background: #007bff; color: white; text-decoration: none; border-radius: 4px; }
+        .btn-back:hover { background: #0056b3; }
+        .telegram-widget { margin: 20px 0; }
+        .warning { background: #fff3cd; padding: 15px; border-radius: 4px; margin-bottom: 20px; color: #856404; font-size: 14px; }
+        .btn-telegram { display: inline-block; padding: 12px 24px; background: #0088cc; color: white; text-decoration: none; border-radius: 4px; font-weight: 600; margin: 10px 5px; }
+        .btn-telegram:hover { background: #006699; }
+        .btn-email { display: inline-block; padding: 12px 24px; background: #28a745; color: white; text-decoration: none; border-radius: 4px; font-weight: 600; margin: 10px 5px; }
+        .btn-email:hover { background: #1e7e34; }
+        .divider { text-align: center; margin: 20px 0; font-size: 14px; color: #666; }
+        .divider::before, .divider::after { content: ''; display: inline-block; width: 40%; height: 1px; background: #ccc; vertical-align: middle; }
+    </style>
+</head>
+<body>
+    <h2>Вход через Telegram</h2>
+    {% if messages %}
+        {% for message in messages %}
+            {% if message.tags == 'success' %}
+                <div class="success">{{ message }}</div>
+            {% else %}
+                <div class="error">{{ message }}</div>
+            {% endif %}
+        {% endfor %}
+    {% endif %}
+    <div id="auth-status"></div>
+
+    {% if not bot_username or not bot_token %}
+    <div class="warning">
+        <strong>Настройка бота:</strong> В файле <code>settings.py</code> укажите <code>TELEGRAM_BOT_USERNAME</code> и <code>TELEGRAM_BOT_TOKEN</code> (получите у @BotFather).<br>
+        Также в @BotFather через <code>/setdomain</code> укажите домен: <code>127.0.0.1</code>
+    </div>
+    {% endif %}
+
+    <div class="card">
+        <p>Способ 1: Официальный виджет Telegram</p>
+        <div class="telegram-widget">
+            {% if bot_username %}
+            <script async src="https://telegram.org/js/telegram-widget.js?22"
+                    data-telegram-login="{{ bot_username }}"
+                    data-size="large"
+                    data-auth-url="{{ auth_url }}"
+                    data-request-access="write"
+                    data-hide_name="false"
+                    data-hide_photo="false"
+                    data-onauth="onTelegramAuth"
+                    data-onerror="onTelegramAuthError">
+            </script>
+            <div id="widget-status" style="margin-top: 10px; font-size: 14px; color: #666;"></div>
+            {% else %}
+            <div style="color: #dc3545;">Бот не настроен</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="divider">Или</div>
+
+    <div class="card">
+        <p>Способ 2: Через бота в Telegram</p>
+        <a href="https://t.me/{{ bot_username }}?start=login" class="btn-telegram" target="_blank">
+            📱 Открыть бота PyWork
+        </a>
+        {% if bot_username %}
+        <p style="font-size: 14px; color: #666; margin-top: 10px;">Бот: @{{ bot_username }}</p>
+        {% endif %}
+    </div>
+
+    <a href="{% url 'account:login' %}" class="btn-back">← Вернуться к входу по email</a>
+
+    <div class="info">
+        <strong>Если виджет закрывается:</strong><br>
+        1. Убедитесь, что в @BotFather через <code>/setdomain</code> указан домен <code>127.0.0.1</code><br>
+        2. Запускайте сервер на <code>http://127.0.0.1:8000</code> (IP, не localhost)<br>
+        3. Используйте Способ 2 — через бота (более надёжно для локальной разработки)
+    </div>
+
+    <script>
+        window.onTelegramAuth = function(user) {
+            console.log("Telegram auth data:", user);
+            document.getElementById("auth-status").innerHTML = '<div class="success">Получены данные от Telegram, перенаправление...</div>';
+            document.getElementById("widget-status").innerHTML = '<span style="color: green;">✓ Данные получены</span>';
+            fetch("{{ auth_url }}", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/x-www-form-urlencoded",
+                    "X-CSRFToken": "{{ csrf_token }}"
+                },
+                body: new URLSearchParams(user)
+            }).then(r => {
+                if (r.redirected) window.location.href = r.url;
+                else return r.text().then(t => { console.log(t); });
+            }).catch(err => {
+                console.error("Auth error:", err);
+                document.getElementById("auth-status").innerHTML = '<div class="error">Ошибка авторизации: ' + err.message + '</div>';
+                document.getElementById("widget-status").innerHTML = '<span style="color: red;">✗ Ошибка</span>';
+            });
+        };
+
+        window.onTelegramAuthError = function(err) {
+            console.error("Telegram auth error:", err);
+            document.getElementById("auth-status").innerHTML = '<div class="error">Ошибка виджета Telegram</div>';
+            document.getElementById("widget-status").innerHTML = '<span style="color: red;">✗ Виджет не загрузился</span>';
+        };
+    </script>
+</body>
+</html>

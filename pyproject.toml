@@ -1,0 +1,35 @@
+[project]
+name = "pywork"
+version = "0.1.0"
+description = "Django Job Board with Celery, Analytics, and Telegram Bot"
+readme = "README.md"
+authors = [
+    { name = "Dwyersha" }
+]
+requires-python = ">=3.12, <3.14"
+dependencies = [
+    "django>=6.1.2",
+    "django-allauth>=65.21.1",
+    "djangorestframework>=3.15.0",
+    "djangorestframework-simplejwt>=5.3.1",
+    "celery>=5.3.0",
+    "django-filter>=24.0",
+    "beautifulsoup4>=4.12.0",
+    "lxml>=4.9.0",
+    "requests>=2.31.0",
+    "python-dateutil>=2.8.2",
+    "aiogram>=3.0.0",
+    "python-telegram-bot>=20.0",
+    "redis>=5.0.0",
+    "django-extensions>=4.1",
+    "pyopenssl>=26.4.0",
+    "werkzeug>=3.1.9",
+    "social-auth-app-django>=5.0.0",
+    "pillow>=13.0.0",
+    "django-ratelimit>=4.1.0",
+    "django-environ>=0.14.0",
+]
+
+[project.scripts]
+pywork = "pywork:main"
+

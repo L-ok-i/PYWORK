@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}Выбор роли — PyWork{% endblock %}
+{% block header_title %}Выберите свою роль{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 500px; margin: 0 auto;">
+    <div class="flex-between" style="justify-content: center;">
+        <h3>Кем вы являетесь?</h3>
+    </div>
+
+    <div class="info" style="text-align: center; margin-bottom: 24px;">
+        Выберите роль, чтобы продолжить работу на сайте.
+        Эта настройка определяет ваш личный кабинет и доступные функции.
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+        <div style="display: grid; gap: 12px;">
+            <label style="display: block; cursor: pointer; padding: 20px; border: 2px solid #e1e5ea; border-radius: 8px; background: #fff; transition: all 0.2s; text-align: left;" 
+                   onmouseover="this.style.borderColor='#007bff'; this.style.background='#f0f7ff'" 
+                   onmouseout="this.style.borderColor='#e1e5ea'; this.style.background='#fff'">
+                <input type="radio" name="role" value="SEEKER" style="margin-right: 12px; accent-color: #007bff;" required>
+                <strong>Соискатель</strong><br>
+                <span style="color: #666; font-size: 14px;">Ищу работу, откликаюсь на вакансии, веду канбан-доску откликов</span>
+            </label>
+
+            <label style="display: block; cursor: pointer; padding: 20px; border: 2px solid #e1e5ea; border-radius: 8px; background: #fff; transition: all 0.2s; text-align: left;" 
+                   onmouseover="this.style.borderColor='#28a745'; this.style.background='#f0fff0'" 
+                   onmouseout="this.style.borderColor='#e1e5ea'; this.style.background='#fff'">
+                <input type="radio" name="role" value="EMPLOYER" style="margin-right: 12px; accent-color: #28a745;" required>
+                <strong>Работодатель</strong><br>
+                <span style="color: #666; font-size: 14px;">Размещаю вакансии, ищу кандидатов, управляю наймом</span>
+            </label>
+        </div>
+
+        <div style="margin-top: 24px; text-align: right;">
+            <button type="submit" class="btn-success">Продолжить</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Вход через Telegram — PyWork{% endblock %}
+{% block header_title %}Вход через Telegram{% endblock %}
+
+{% block content %}
+<div id="auth-status"></div>
+
+{% if not bot_username %}
+<div class="card warning">
+    <strong>Настройка бота:</strong> В файле <code>settings.py</code> укажите <code>TELEGRAM_BOT_USERNAME</code> и <code>TELEGRAM_BOT_TOKEN</code>.<br>
+    Также в @BotFather через <code>/setdomain</code> укажите домен: <code>127.0.0.1</code>
+</div>
+{% endif %}
+
+<div class="card">
+    <p>Нажмите кнопку ниже, чтобы войти через Telegram:</p>
+    {% if bot_username %}
+    <script async src="https://telegram.org/js/telegram-widget.js?22"
+            data-telegram-login="{{ bot_username }}"
+            data-size="large"
+            data-auth-url="{% url 'account:telegram_callback' %}"
+            data-request-access="write"
+            data-hide_name="false"
+            data-hide_photo="false">
+    </script>
+    {% else %}
+    <div style="color: #dc3545;">Бот не настроен</div>
+    {% endif %}
+</div>
+
+<a href="{% url 'account:login' %}">
+    <button type="button" class="btn-secondary">← Вернуться к входу по email</button>
+</a>
+
+<div class="card info">
+    <strong>Как это работает:</strong><br>
+    1. Нажмите кнопку «Войти через Telegram»<br>
+    2. Подтвердите аккаунт в открывшемся окне Telegram<br>
+    3. Вы автоматически вернётесь на сайт и войдете в систему<br>
+    4. Если ваш Telegram-аккаунт ещё не привязан — будет создан новый пользователь<br>
+    <br>
+    <strong>Важно:</strong> В @BotFather через <code>/setdomain</code> укажите домен <code>127.0.0.1</code>, иначе виджет закрывается без редиректа.
+</div>
+{% endblock %}
