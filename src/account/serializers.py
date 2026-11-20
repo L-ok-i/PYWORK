@@ -13,18 +13,24 @@ class TelegramJWTSerializer(serializers.Serializer):
     def validate(self, attrs):
         code = attrs.get('code')
 
-        try:
-            auth_code = AuthCode.objects.get(code=code, is_used=False)
-        except AuthCode.DoesNotExist:
+        code_hash = AuthCode._hash_code(code)
+        auth_code = (
+            AuthCode.objects.filter(code=code_hash, is_used=False)
+            .order_by("-created_at")
+            .first()
+        )
+        if not auth_code:
             raise serializers.ValidationError("Неверный код")
 
         if not auth_code.is_valid():
             raise serializers.ValidationError("Код истек или уже использован")
 
+        user = auth_code.user
+        if user is None:
+            raise serializers.ValidationError("Неверный код")
+
         auth_code.is_used = True
         auth_code.save(update_fields=["is_used"])
-
-        user = auth_code.user
         _ensure_profile(user)
         refresh = RefreshToken.for_user(user)
         return {

@@ -22,9 +22,9 @@ class CodeAuthBackend(ModelBackend):
                 except User.DoesNotExist:
                     return None
 
-        try:
-            auth_code = AuthCode.objects.get(user=user, code=code)
-        except AuthCode.DoesNotExist:
+        code_hash = AuthCode._hash_code(code)
+        auth_code = AuthCode.objects.filter(user=user, code=code_hash, is_used=False).first()
+        if not auth_code:
             return None
 
         if not auth_code.is_valid():

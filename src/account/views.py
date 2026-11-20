@@ -5,7 +5,8 @@ import logging
 import uuid
 from datetime import datetime, timezone as dt_timezone
 
-from django.shortcuts import render, redirect
+from django.shortcuts import get_object_or_404, render, redirect
+from django.utils.datastructures import MultiValueDict
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
@@ -18,12 +19,36 @@ from django.urls import reverse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
-from account.models import User, AuthCode, TelegramSocialAccount, SeekerProfile, EmployerProfile
-from account.forms import UserForm, SeekerProfileForm, EmployerProfileForm
+from django.forms import modelformset_factory
+
+from account.models import (
+    User, AuthCode, TelegramSocialAccount,
+    SeekerProfile, EmployerProfile, WorkExperience, Education, SeekerSkill,
+)
+from account.forms import (
+    UserForm, SeekerProfileForm, EmployerProfileForm,
+    WorkExperienceForm, EducationForm, SeekerSkillForm,
+)
 
 from django_ratelimit.decorators import ratelimit
 
 logger = logging.getLogger(__name__)
+
+
+def _strip_empty_extra_forms(post, prefix, field_names):
+    """Удаляет из POST пустые новые (extra) формы формсета, чтобы
+    обязательные поля не блокировали сохранение профиля."""
+    total = int(post.get(f"{prefix}-TOTAL_FORMS", "0") or 0)
+    initial = int(post.get(f"{prefix}-INITIAL_FORMS", "0") or 0)
+    for i in range(initial, total):
+        values = [post.get(f"{prefix}-{i}-{name}", "") for name in field_names]
+        delete = post.get(f"{prefix}-{i}-DELETE", "")
+        if any(v.strip() for v in values) or delete == "on":
+            continue
+        for name in field_names:
+            post.pop(f"{prefix}-{i}-{name}", None)
+        post.pop(f"{prefix}-{i}-id", None)
+        post.pop(f"{prefix}-{i}-DELETE", None)
 
 
 def home_view(request):
@@ -44,7 +69,7 @@ def get_user_id_key(group, request):
 def telegram_callback_view(request):
     if getattr(request, 'limited', False):
         messages.error(request, "Слишком много попыток. Попробуйте позже.")
-        return redirect("account:login")
+        return redirect("login")
 
     if request.method == "POST":
         data = request.POST.dict()
@@ -57,12 +82,12 @@ def telegram_callback_view(request):
 
     if not received_hash:
         messages.error(request, "Нет параметра hash от Telegram")
-        return redirect("account:login")
+        return redirect("login")
 
     bot_token = getattr(settings, "TELEGRAM_BOT_TOKEN", "")
     if not bot_token:
         messages.error(request, "Telegram бот не настроен на сервере")
-        return redirect("account:login")
+        return redirect("login")
 
     auth_date_str = data.get("auth_date")
     if auth_date_str:
@@ -71,7 +96,7 @@ def telegram_callback_view(request):
             current_timestamp = int(time.time())
             if abs(current_timestamp - auth_timestamp) > 86400:
                 messages.error(request, "Ссылка авторизации устарела")
-                return redirect("account:login")
+                return redirect("login")
         except (ValueError, OSError):
             pass
 
@@ -85,7 +110,7 @@ def telegram_callback_view(request):
 
     if not hmac.compare_digest(computed_hash, received_hash):
         messages.error(request, "Неверная подпись от Telegram")
-        return redirect("account:login")
+        return redirect("login")
 
     tg_id = str(data.get("id"))
     tg_username = data.get("username", "") or ""
@@ -153,25 +178,25 @@ def telegram_callback_view(request):
     if request.method == "POST":
         return JsonResponse({
             "success": True,
-            "redirect": reverse("account:profile"),
+            "redirect": reverse("profile"),
             "user_id": user.id,
             "username": user.username,
         })
 
-    return redirect("account:profile")
+    return redirect("profile")
 
 
 @ratelimit(key='ip', rate='5/h', method='POST', block=False)
 def login_view(request):
     if getattr(request, 'limited', False):
         messages.error(request, "Вы отправили слишком много писем. Попробуйте позже.")
-        return redirect("account:login")
+        return redirect("login")
 
     if request.user.is_authenticated:
-        return redirect("account:profile")
+        return redirect("profile")
 
     context = {
-        "auth_url": request.build_absolute_uri(reverse("account:telegram_callback")),
+        "auth_url": request.build_absolute_uri(reverse("telegram_callback")),
         "bot_username": getattr(settings, "TELEGRAM_BOT_USERNAME", ""),
     }
     
@@ -218,7 +243,7 @@ def login_view(request):
         )
         request.session["auth_email"] = email
         messages.success(request, f"Код отправлен на email {email}")
-        return redirect("account:verify_code")
+        return redirect("verify_code")
 
     return render(request, "account/login.html", context)
 
@@ -227,15 +252,15 @@ def login_view(request):
 def verify_code_view(request):
     if getattr(request, 'limited', False):
         messages.error(request, "Слишком много попыток. Попробуйте позже.")
-        return redirect("account:login")
+        return redirect("login")
 
     if request.user.is_authenticated:
-        return redirect("account:profile")
+        return redirect("profile")
 
     email = request.session.get("auth_email")
     if not email:
         messages.error(request, "Сессия истекла. Введите email заново.")
-        return redirect("account:login")
+        return redirect("login")
 
     if request.method == "POST":
         raw_code = request.POST.get("code", "").strip()
@@ -274,66 +299,208 @@ def verify_code_view(request):
         else:
             messages.success(request, f"Добро пожаловать, {user.username}!")
 
-        return redirect("account:profile")
+        return redirect("profile")
 
     return render(request, "account/verify_code.html", {"email": email})
 
 
-@login_required
-def profile_view(request):
-    user = request.user
+WorkExperienceFormSet = modelformset_factory(
+    WorkExperience,
+    form=WorkExperienceForm,
+    extra=1,
+    can_delete=True,
+)
 
-    seeker_profile, _ = SeekerProfile.objects.get_or_create(user=user)
-    employer_profile, _ = EmployerProfile.objects.get_or_create(user=user)
+EducationFormSet = modelformset_factory(
+    Education,
+    form=EducationForm,
+    extra=1,
+    can_delete=True,
+)
 
-    edit_profile = request.GET.get("edit_profile") == "1"
+def profile_view(request, username=None):
+    viewer = request.user
 
-    if user.role == User.Role.SEEKER:
+    if username:
+        profile_user = get_object_or_404(User, username__iexact=username)
+        is_own_profile = False
+    else:
+        profile_user = viewer
+        is_own_profile = True
+
+    edit_profile = is_own_profile and request.GET.get("edit_profile") == "1"
+
+    seeker_profile = None
+    employer_profile = None
+    active_profile = None
+    active_form_class = None
+
+    if profile_user.role == User.Role.SEEKER:
+        if is_own_profile:
+            seeker_profile, _ = SeekerProfile.objects.get_or_create(user=profile_user)
+        else:
+            seeker_profile = SeekerProfile.objects.filter(user=profile_user).first()
         active_profile = seeker_profile
         active_form_class = SeekerProfileForm
-    elif user.role == User.Role.EMPLOYER:
+    elif profile_user.role == User.Role.EMPLOYER:
+        if is_own_profile:
+            employer_profile, _ = EmployerProfile.objects.get_or_create(user=profile_user)
+        else:
+            employer_profile = EmployerProfile.objects.filter(user=profile_user).first()
         active_profile = employer_profile
         active_form_class = EmployerProfileForm
     else:
         active_profile = None
         active_form_class = None
 
-    if request.method == "POST":
-        user_form = UserForm(request.POST, request.FILES, instance=user)
-        active_form = active_form_class(request.POST, instance=active_profile) if active_form_class else None
+    if request.method == "POST" and is_own_profile:
+        if "add_skill" in request.POST:
+            return _handle_add_skill(request, active_profile)
+        if "remove_skill" in request.POST:
+            return _handle_remove_skill(request, active_profile)
+        return _handle_save_profile(request, viewer, active_profile, active_form_class, edit_profile)
 
-        if "save_profile" in request.POST:
-            user_valid = user_form.is_valid()
-            active_valid = active_form.is_valid() if active_form else True
+    user_form = UserForm(instance=viewer) if is_own_profile else None
+    active_form = (
+        active_form_class(instance=active_profile)
+        if (is_own_profile and active_form_class)
+        else None
+    )
 
-            if user_valid and active_valid:
-                user_form.save()
-                if active_form:
-                    active_form.save()
-                messages.success(request, "Профиль обновлён")
-                return redirect("account:profile")
-            else:
-                messages.error(request, "Исправьте ошибки в форме")
-    else:
-        user_form = UserForm(instance=user)
-        active_form = active_form_class(instance=active_profile) if active_form_class else None
+    work_formset = None
+    education_formset = None
+    skill_form = None
+    if is_own_profile and profile_user.role == User.Role.SEEKER and seeker_profile:
+        work_formset = WorkExperienceFormSet(
+            queryset=WorkExperience.objects.filter(seeker=seeker_profile),
+            prefix="work",
+        )
+        education_formset = EducationFormSet(
+            queryset=Education.objects.filter(seeker=seeker_profile),
+            prefix="education",
+        )
+        skill_form = SeekerSkillForm()
 
     context = {
-        "user": user,
+        "user": profile_user,
+        "profile_user": profile_user,
+        "viewer": viewer,
+        "is_own_profile": is_own_profile,
+        "edit_profile": edit_profile,
         "user_form": user_form,
         "seeker_profile": seeker_profile,
         "employer_profile": employer_profile,
         "active_form": active_form,
-        "edit_profile": edit_profile,
+        "work_formset": work_formset,
+        "education_formset": education_formset,
+        "skill_form": skill_form,
     }
     return render(request, "account/profile.html", context)
+
+
+def _handle_save_profile(request, user, active_profile, active_form_class, edit_profile):
+    user_form = UserForm(request.POST, request.FILES, instance=user)
+    active_form = active_form_class(request.POST, instance=active_profile) if active_form_class else None
+
+    post = request.POST.copy()
+    work_fields = [f.name for f in WorkExperience._meta.fields if f.name not in ("id", "seeker")]
+    education_fields = [f.name for f in Education._meta.fields if f.name not in ("id", "seeker")]
+    _strip_empty_extra_forms(post, "work", work_fields)
+    _strip_empty_extra_forms(post, "education", education_fields)
+
+    if user.role == User.Role.SEEKER and active_profile:
+        work_formset = WorkExperienceFormSet(
+            post, queryset=WorkExperience.objects.filter(seeker=active_profile), prefix="work"
+        )
+        education_formset = EducationFormSet(
+            post, queryset=Education.objects.filter(seeker=active_profile), prefix="education"
+        )
+    else:
+        work_formset = None
+        education_formset = None
+
+    user_valid = user_form.is_valid()
+    active_valid = active_form.is_valid() if active_form else True
+    work_valid = work_formset.is_valid() if work_formset else True
+    education_valid = education_formset.is_valid() if education_formset else True
+
+    if user_valid and active_valid and work_valid and education_valid:
+        user_form.save()
+        if active_form:
+            active_form.save()
+        if work_formset:
+            for form in work_formset:
+                if form.instance.pk:
+                    if form.cleaned_data.get("DELETE"):
+                        form.instance.delete()
+                    else:
+                        form.save()
+                elif form.has_data() and not form.cleaned_data.get("DELETE"):
+                    obj = form.save(commit=False)
+                    obj.seeker = active_profile
+                    obj.save()
+        if education_formset:
+            for form in education_formset:
+                if form.instance.pk:
+                    if form.cleaned_data.get("DELETE"):
+                        form.instance.delete()
+                    else:
+                        form.save()
+                elif form.has_data() and not form.cleaned_data.get("DELETE"):
+                    obj = form.save(commit=False)
+                    obj.seeker = active_profile
+                    obj.save()
+        messages.success(request, "Профиль обновлён")
+        return redirect("profile")
+
+    messages.error(request, "Исправьте ошибки в форме")
+    skill_form = SeekerSkillForm() if user.role == User.Role.SEEKER else None
+    context = {
+        "user": user,
+        "user_form": user_form,
+        "seeker_profile": active_profile if user.role == User.Role.SEEKER else None,
+        "employer_profile": active_profile if user.role == User.Role.EMPLOYER else None,
+        "active_form": active_form,
+        "work_formset": work_formset,
+        "education_formset": education_formset,
+        "skill_form": skill_form,
+        "edit_profile": True,
+    }
+    return render(request, "account/profile.html", context)
+
+
+def _handle_add_skill(request, active_profile):
+    skill_form = SeekerSkillForm(request.POST)
+    if skill_form.is_valid():
+        SeekerSkill.objects.get_or_create(
+            seeker=active_profile,
+            skill=skill_form.cleaned_data["skill"],
+            defaults={"level": skill_form.cleaned_data["level"]},
+        )
+        messages.success(request, "Навык добавлен")
+    else:
+        messages.error(request, "Выберите навык из списка")
+    return redirect("profile")
+
+
+def _handle_remove_skill(request, active_profile):
+    try:
+        link = SeekerSkill.objects.get(
+            seeker=active_profile,
+            skill_id=request.POST.get("skill_id"),
+        )
+        link.delete()
+        messages.success(request, "Навык удалён")
+    except (SeekerSkill.DoesNotExist, ValueError):
+        messages.error(request, "Навык не найден")
+    return redirect("profile")
 
 
 @login_required
 def logout_view(request):
     logout(request)
     messages.success(request, "Вы вышли из системы")
-    return redirect("account:login")
+    return redirect("login")
 
 
 @login_required
@@ -341,18 +508,18 @@ def logout_view(request):
 def select_role_view(request):
     if getattr(request, 'limited', False):
         messages.error(request, "Слишком много попыток. Попробуйте позже.")
-        return redirect("account:select_role")
+        return redirect("select_role")
 
     if request.user.role_selected:
-        return redirect("account:profile")
+        return redirect("profile")
 
     if request.method == "POST":
         role = request.POST.get("role", "").strip()
         if role == User.Role.ADMIN:
-            return redirect("account:select_role")
+            return redirect("select_role")
         if role not in (User.Role.SEEKER, User.Role.EMPLOYER):
             messages.error(request, "Выберите корректную роль")
-            return redirect("account:select_role")
+            return redirect("select_role")
 
         request.user.role = role
         request.user.role_selected = True
@@ -362,6 +529,6 @@ def select_role_view(request):
         _ensure_profile(request.user)
 
         messages.success(request, f"Роль установлена: {request.user.get_role_display()}")
-        return redirect("account:profile")
+        return redirect("profile")
 
     return render(request, "account/select_role.html")

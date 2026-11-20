@@ -19,14 +19,14 @@ class RoleSelectionMiddleware:
 
         # Добавляем callback авторизации в исключения
         allowed_urls = [
-            reverse("account:select_role"),
-            reverse("account:logout"),
-            reverse("account:telegram_callback"),  # Исключаем ТГ-коллбэк
+            reverse("select_role"),
+            reverse("logout"),
+            reverse("telegram_callback"),  # Исключаем ТГ-коллбэк
         ]
         
         if request.path not in allowed_urls and not request.path.startswith("/admin/"):
             if not getattr(request.user, "role_selected", False):
-                return redirect("account:select_role")
+                return redirect("select_role")
 
         return None
 

@@ -1,40 +1,116 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <title>Подтверждение кода — PyWork</title>
-    <style>
-        body { font-family: system-ui, -apple-system, sans-serif; max-width: 400px; margin: 50px auto; padding: 20px; }
-        h2 { text-align: center; }
-        .form-group { margin-bottom: 15px; }
-        label { display: block; margin-bottom: 5px; font-weight: 600; }
-        input { width: 100%; padding: 8px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; }
-        button { width: 100%; padding: 10px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; }
-        button:hover { background: #0056b3; }
-        .error { color: #dc3545; margin-bottom: 10px; }
-        .success { color: #28a745; margin-bottom: 10px; }
-        .info { background: #e7f3ff; padding: 10px; border-radius: 4px; margin-bottom: 15px; }
-    </style>
-</head>
-<body>
-    <h2>Ввод кода подтверждения</h2>
-    {% if messages %}
-        {% for message in messages %}
-            {% if message.tags == 'success' %}
-                <div class="success">{{ message }}</div>
-            {% else %}
-                <div class="error">{{ message }}</div>
-            {% endif %}
-        {% endfor %}
-    {% endif %}
-    <div class="info">Код отправлен на указанный email/Telegram. Действителен 10 минут.</div>
-    <form method="post">
-        {% csrf_token %}
-        <div class="form-group">
-            <label>Код подтверждения</label>
-            <input type="text" name="code" required maxlength="36">
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Подтверждение кода — PyWork{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'accounts/css/auth.css' %}">
+{% endblock %}
+
+{% block messages %}{% endblock %}
+
+
+{% block content %}
+<div class="auth-page">
+    <div class="auth-card">
+
+        <div class="auth-header">
+            <div class="auth-icon">
+                <img src="{% static 'img/logo.png' %}" alt="PyWork">
+            </div>
+            <h1 class="auth-title">Подтверждение</h1>
+            <p class="auth-subtitle">
+                Введите код, который мы отправили на ваш email
+            </p>
         </div>
-        <button type="submit">Подтвердить</button>
-    </form>
-</body>
-</html>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="inline-alert {% if message.tags == 'success' %}success{% else %}error{% endif %}">
+                    <span class="inline-alert-icon">
+                        {% if message.tags == 'success' %}✓{% else %}✕{% endif %}
+                    </span>
+                    <span>{{ message }}</span>
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <div class="auth-info">
+            <span class="auth-info-icon">ℹ</span>
+            <span>
+                Код действителен <strong>10 минут</strong>.
+                Если письмо не приходит — проверьте папку «Спам».
+            </span>
+        </div>
+
+        <form method="post" class="auth-form">
+            {% csrf_token %}
+
+            <div class="form-group">
+                <label for="code">Код подтверждения</label>
+                <input type="text"
+                       name="code"
+                       id="code"
+                       class="verify-code-input"
+                       placeholder="000000"
+                       required
+                       maxlength="36"
+                       inputmode="numeric"
+                       autocomplete="one-time-code"
+                       spellcheck="false"
+                       autocapitalize="off"
+                       autofocus>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">
+                Подтвердить
+            </button>
+        </form>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const form  = document.querySelector('.auth-form');
+    const input = document.getElementById('code');
+    if (!form || !input) return;
+
+    let submitting = false;
+
+    function submitForm() {
+        if (submitting) return;
+        submitting = true;
+
+        const btn = form.querySelector('button[type="submit"]');
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = 'Проверяем…';
+        }
+        input.readOnly = true;
+
+        if (typeof form.requestSubmit === 'function') {
+            form.requestSubmit();
+        } else {
+            form.submit();
+        }
+    }
+
+    function tryAutoSubmit() {
+        const value  = input.value.trim();
+        const maxLen = parseInt(input.getAttribute('maxlength'), 10) || 0;
+
+        const isFullCode  = /^\d{6}$/.test(value);
+        const isMaxLength = maxLen > 0 && input.value.length >= maxLen;
+
+        if (isFullCode || isMaxLength) {
+            setTimeout(submitForm, 120);
+        }
+    }
+
+    input.addEventListener('input', tryAutoSubmit);
+})();
+</script>
+{% endblock %}

@@ -4,7 +4,16 @@ from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.urls import reverse
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
-from .models import SeekerProfile, EmployerProfile, AuthCode, TelegramSocialAccount
+from .models import (
+    SeekerProfile,
+    EmployerProfile,
+    AuthCode,
+    TelegramSocialAccount,
+    WorkExperience,
+    Education,
+    Skill,
+    SeekerSkill,
+)
 
 User = get_user_model()
 
@@ -50,11 +59,30 @@ class CustomUserAdmin(BaseUserAdmin):
         return role_name
 
 
+class WorkExperienceInline(admin.TabularInline):
+    model = WorkExperience
+    extra = 0
+    fields = ("company", "position", "start_date", "end_date", "tech_stack", "description")
+
+
+class EducationInline(admin.TabularInline):
+    model = Education
+    extra = 0
+    fields = ("institution", "faculty", "degree", "start_year", "end_year")
+
+
+class SeekerSkillInline(admin.TabularInline):
+    model = SeekerSkill
+    extra = 0
+
+
 @admin.register(SeekerProfile)
 class SeekerProfileAdmin(admin.ModelAdmin):
-    list_display = ("user", "user_role", "github_url")
-    search_fields = ("user__username",)
+    list_display = ("user", "user_role", "city", "desired_position", "github_url")
+    search_fields = ("user__username", "city", "desired_position")
     list_filter = ("user__role",)
+    inlines = [WorkExperienceInline, EducationInline, SeekerSkillInline]
+    filter_horizontal = ("employment_types",)
 
     @admin.display(description="Роль пользователя")
     def user_role(self, obj):
@@ -85,3 +113,10 @@ class TelegramSocialAccountAdmin(admin.ModelAdmin):
     list_filter = ("auth_date",)
     search_fields = ("tg_id", "tg_username", "user__username", "first_name", "last_name")
     readonly_fields = ("auth_date", "created_at")
+
+
+@admin.register(Skill)
+class SkillAdmin(admin.ModelAdmin):
+    list_display = ("name", "category")
+    list_filter = ("category",)
+    search_fields = ("name",)

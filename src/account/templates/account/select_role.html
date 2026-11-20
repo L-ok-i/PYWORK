@@ -1,42 +1,64 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Выбор роли — PyWork{% endblock %}
-{% block header_title %}Выберите свою роль{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'accounts/css/auth.css' %}">
+{% endblock %}
+
 
 {% block content %}
-<div class="card" style="max-width: 500px; margin: 0 auto;">
-    <div class="flex-between" style="justify-content: center;">
-        <h3>Кем вы являетесь?</h3>
-    </div>
+<div class="auth-page">
+    <div class="auth-card auth-card--wide">
 
-    <div class="info" style="text-align: center; margin-bottom: 24px;">
-        Выберите роль, чтобы продолжить работу на сайте.
-        Эта настройка определяет ваш личный кабинет и доступные функции.
-    </div>
-
-    <form method="post">
-        {% csrf_token %}
-        <div style="display: grid; gap: 12px;">
-            <label style="display: block; cursor: pointer; padding: 20px; border: 2px solid #e1e5ea; border-radius: 8px; background: #fff; transition: all 0.2s; text-align: left;" 
-                   onmouseover="this.style.borderColor='#007bff'; this.style.background='#f0f7ff'" 
-                   onmouseout="this.style.borderColor='#e1e5ea'; this.style.background='#fff'">
-                <input type="radio" name="role" value="SEEKER" style="margin-right: 12px; accent-color: #007bff;" required>
-                <strong>Соискатель</strong><br>
-                <span style="color: #666; font-size: 14px;">Ищу работу, откликаюсь на вакансии, веду канбан-доску откликов</span>
-            </label>
-
-            <label style="display: block; cursor: pointer; padding: 20px; border: 2px solid #e1e5ea; border-radius: 8px; background: #fff; transition: all 0.2s; text-align: left;" 
-                   onmouseover="this.style.borderColor='#28a745'; this.style.background='#f0fff0'" 
-                   onmouseout="this.style.borderColor='#e1e5ea'; this.style.background='#fff'">
-                <input type="radio" name="role" value="EMPLOYER" style="margin-right: 12px; accent-color: #28a745;" required>
-                <strong>Работодатель</strong><br>
-                <span style="color: #666; font-size: 14px;">Размещаю вакансии, ищу кандидатов, управляю наймом</span>
-            </label>
+        <div class="auth-header">
+            <div class="auth-icon">
+                <img src="{% static 'img/logo.png' %}" alt="PyWork">
+            </div>
+            <h1 class="auth-title">Кем вы являетесь?</h1>
+            <p class="auth-subtitle">
+                Выберите роль, чтобы продолжить. Это определит ваш
+                личный кабинет и доступные функции.
+            </p>
         </div>
 
-        <div style="margin-top: 24px; text-align: right;">
-            <button type="submit" class="btn-success">Продолжить</button>
-        </div>
-    </form>
+        <form method="post" class="auth-form">
+            {% csrf_token %}
+
+            <div class="role-options">
+                <label class="role-option">
+                    <input type="radio" name="role" value="SEEKER" required>
+                    <div class="role-option-body">
+                        <div class="role-option-icon">👤</div>
+                        <div class="role-option-text">
+                            <strong>Соискатель</strong>
+                            <span>Ищу работу, откликаюсь на вакансии, веду канбан-доску откликов</span>
+                        </div>
+                        <div class="role-option-check">✓</div>
+                    </div>
+                </label>
+
+                <label class="role-option">
+                    <input type="radio" name="role" value="EMPLOYER" required>
+                    <div class="role-option-body">
+                        <div class="role-option-icon">🏢</div>
+                        <div class="role-option-text">
+                            <strong>Работодатель</strong>
+                            <span>Размещаю вакансии, ищу кандидатов, управляю наймом</span>
+                        </div>
+                        <div class="role-option-check">✓</div>
+                    </div>
+                </label>
+            </div>
+
+            <div class="role-actions">
+                <button type="submit" class="btn btn-primary btn-block">
+                    Продолжить
+                </button>
+            </div>
+        </form>
+
+    </div>
 </div>
 {% endblock %}

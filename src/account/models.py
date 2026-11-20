@@ -51,11 +51,97 @@ class User(AbstractUser):
         return f"{self.username} ({self.get_role_display()})"
 
 
+class EmploymentType(models.Model):
+    class Code(models.TextChoices):
+        FULL_TIME = "FULL_TIME", "Полная занятость"
+        PART_TIME = "PART_TIME", "Частичная занятость"
+        REMOTE = "REMOTE", "Удалённая работа"
+        INTERNSHIP = "INTERNSHIP", "Стажировка"
+        FREELANCE = "FREELANCE", "Фриланс"
+
+    code = models.CharField(max_length=20, choices=Code.choices, unique=True, verbose_name="Код")
+    name = models.CharField(max_length=100, verbose_name="Название")
+
+    class Meta:
+        verbose_name = "Тип занятости"
+        verbose_name_plural = "Типы занятости"
+        ordering = ("id",)
+
+    def __str__(self):
+        return self.name
+
+
+class Skill(models.Model):
+    class Category(models.TextChoices):
+        LANGUAGE = "LANGUAGE", "Язык программирования"
+        FRAMEWORK = "FRAMEWORK", "Фреймворк / библиотека"
+        DATABASE = "DATABASE", "База данных"
+        DEVOPS = "DEVOPS", "DevOps / инфраструктура"
+        TOOL = "TOOL", "Инструмент"
+
+    name = models.CharField(max_length=100, unique=True, verbose_name="Название")
+    category = models.CharField(
+        max_length=20, choices=Category.choices, default=Category.TOOL, verbose_name="Категория"
+    )
+
+    class Meta:
+        verbose_name = "Навык"
+        verbose_name_plural = "Навыки"
+        ordering = ("name",)
+
+    def __str__(self):
+        return self.name
+
+
 class SeekerProfile(models.Model):
+    class Currency(models.TextChoices):
+        RUB = "RUB", "₽ (рубль)"
+        USD = "USD", "$ (доллар)"
+        EUR = "EUR", "€ (евро)"
+
+    class EnglishLevel(models.TextChoices):
+        A1 = "A1", "A1 — Elementary"
+        A2 = "A2", "A2 — Pre-Intermediate"
+        B1 = "B1", "B1 — Intermediate"
+        B2 = "B2", "B2 — Upper-Intermediate"
+        C1 = "C1", "C1 — Advanced"
+        C2 = "C2", "C2 — Proficiency"
+
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="seeker_profile")
+    phone = models.CharField(max_length=20, blank=True, default="", verbose_name="Телефон")
+    city = models.CharField(max_length=100, blank=True, default="", verbose_name="Город")
+    desired_position = models.CharField(max_length=150, blank=True, default="", verbose_name="Желаемая должность")
+    salary_min = models.PositiveIntegerField(blank=True, null=True, verbose_name="Зарплата от")
+    salary_max = models.PositiveIntegerField(blank=True, null=True, verbose_name="Зарплата до")
+    currency = models.CharField(
+        max_length=3, choices=Currency.choices, blank=True, default=Currency.RUB, verbose_name="Валюта"
+    )
+    english_level = models.CharField(
+        max_length=2, choices=EnglishLevel.choices, blank=True, default="", verbose_name="Уровень английского"
+    )
+    experience_years = models.PositiveIntegerField(blank=True, null=True, verbose_name="Стаж, лет")
+    employment_types = models.ManyToManyField(
+        EmploymentType, blank=True, related_name="seeker_profiles", verbose_name="Типы занятости"
+    )
+    skills = models.ManyToManyField(
+        Skill, through="SeekerSkill", blank=True, related_name="seeker_profiles", verbose_name="Навыки"
+    )
     resume_url = models.URLField(blank=True, null=True, verbose_name="Ссылка на резюме")
     github_url = models.URLField(blank=True, null=True, verbose_name="GitHub")
+    portfolio_url = models.URLField(blank=True, null=True, verbose_name="Портфолио")
     bio = models.TextField(blank=True, null=True, verbose_name="О себе")
+
+    PUBLIC_FIELDS = (
+        "city",
+        "desired_position",
+        "english_level",
+        "experience_years",
+        "portfolio_url",
+        "github_url",
+        "bio",
+    )
+
+    PERSONAL_FIELDS = ("phone", "salary_min", "salary_max", "currency", "resume_url")
 
     class Meta:
         verbose_name = "Профиль соискателя"
@@ -63,6 +149,92 @@ class SeekerProfile(models.Model):
 
     def __str__(self):
         return f"Профиль соискателя: {self.user.username}"
+
+    @property
+    def salary_range(self):
+        if self.salary_min and self.salary_max:
+            return f"{self.salary_min} — {self.salary_max} {self.currency}"
+        if self.salary_min:
+            return f"от {self.salary_min} {self.currency}"
+        if self.salary_max:
+            return f"до {self.salary_max} {self.currency}"
+        return ""
+
+
+class WorkExperience(models.Model):
+    seeker = models.ForeignKey(
+        SeekerProfile, on_delete=models.CASCADE, related_name="work_experiences", verbose_name="Соискатель"
+    )
+    company = models.CharField(max_length=255, verbose_name="Компания")
+    position = models.CharField(max_length=255, verbose_name="Должность")
+    start_date = models.DateField(verbose_name="Начало работы")
+    end_date = models.DateField(blank=True, null=True, verbose_name="Окончание работы")
+    description = models.TextField(blank=True, default="", verbose_name="Описание")
+    tech_stack = models.CharField(max_length=500, blank=True, default="", verbose_name="Технологии")
+
+    class Meta:
+        verbose_name = "Место работы"
+        verbose_name_plural = "Места работы"
+        ordering = ("-start_date",)
+
+    def __str__(self):
+        return f"{self.position} в {self.company}"
+
+    @property
+    def is_current(self):
+        return self.end_date is None
+
+
+class Education(models.Model):
+    class Degree(models.TextChoices):
+        SECONDARY = "SECONDARY", "Среднее"
+        COLLEGE = "COLLEGE", "Колледж / техникум"
+        BACHELOR = "BACHELOR", "Бакалавриат"
+        MASTER = "MASTER", "Магистратура"
+        COURSES = "COURSES", "Курсы / самообразование"
+
+    seeker = models.ForeignKey(
+        SeekerProfile, on_delete=models.CASCADE, related_name="educations", verbose_name="Соискатель"
+    )
+    institution = models.CharField(max_length=255, verbose_name="Учебное заведение")
+    faculty = models.CharField(max_length=255, blank=True, default="", verbose_name="Факультет / специальность")
+    degree = models.CharField(
+        max_length=20, choices=Degree.choices, default=Degree.BACHELOR, verbose_name="Уровень образования"
+    )
+    start_year = models.PositiveSmallIntegerField(verbose_name="Год начала")
+    end_year = models.PositiveSmallIntegerField(blank=True, null=True, verbose_name="Год окончания")
+
+    class Meta:
+        verbose_name = "Образование"
+        verbose_name_plural = "Образование"
+        ordering = ("-start_year",)
+
+    def __str__(self):
+        return f"{self.get_degree_display()}: {self.institution}"
+
+
+class SeekerSkill(models.Model):
+    class Level(models.TextChoices):
+        BASIC = "BASIC", "Начальный"
+        INTERMEDIATE = "INTERMEDIATE", "Средний"
+        ADVANCED = "ADVANCED", "Продвинутый"
+
+    seeker = models.ForeignKey(
+        SeekerProfile, on_delete=models.CASCADE, related_name="seeker_skills", verbose_name="Соискатель"
+    )
+    skill = models.ForeignKey(Skill, on_delete=models.CASCADE, related_name="seeker_skills", verbose_name="Навык")
+    level = models.CharField(
+        max_length=15, choices=Level.choices, default=Level.BASIC, verbose_name="Уровень владения"
+    )
+
+    class Meta:
+        verbose_name = "Навык соискателя"
+        verbose_name_plural = "Навыки соискателя"
+        unique_together = ("seeker", "skill")
+        ordering = ("skill__name",)
+
+    def __str__(self):
+        return f"{self.skill.name} ({self.get_level_display()})"
 
 
 class EmployerProfile(models.Model):
