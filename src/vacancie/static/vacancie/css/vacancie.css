@@ -1,0 +1,509 @@
+/* ============================================================
+   PyWork — Vacancies (list + detail)
+   ============================================================ */
+
+/* ========== LAYOUT ========== */
+.vacancies-layout {
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+}
+
+.vacancies-main {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.vacancies-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 4px;
+}
+
+.vacancies-header h1 {
+    color: var(--white);
+    font-size: clamp(22px, 3vw, 28px);
+    font-weight: 800;
+    letter-spacing: -.02em;
+    margin: 0;
+}
+
+.vacancies-count {
+    color: var(--silver-muted);
+    font-size: 13px;
+}
+
+.vacancies-count strong {
+    color: var(--white);
+}
+
+/* ========== SIDEBAR FILTERS ========== */
+.vacancy-filters {
+    position: sticky;
+    top: 96px;
+    padding: 20px;
+    background: var(--card-gradient);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+}
+
+.vacancy-filters__title {
+    color: var(--white);
+    font-size: 15px;
+    font-weight: 700;
+    margin: 0 0 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.vacancy-filters__group {
+    margin-bottom: 18px;
+}
+
+.vacancy-filters__group:last-of-type {
+    margin-bottom: 0;
+}
+
+.vacancy-filters__label {
+    display: block;
+    color: var(--silver);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    margin-bottom: 8px;
+}
+
+.vacancy-filters input[type="text"],
+.vacancy-filters input[type="number"],
+.vacancy-filters select {
+    width: 100%;
+    padding: 9px 12px;
+    color: var(--white);
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    outline: none;
+    font-size: 13px;
+    transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.vacancy-filters input:focus,
+.vacancy-filters select:focus {
+    border-color: var(--lavender);
+    box-shadow: 0 0 0 3px var(--lavender-soft);
+}
+
+.vacancy-filters__check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 0;
+    color: var(--silver);
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.vacancy-filters__check input {
+    accent-color: var(--lavender);
+    cursor: pointer;
+}
+
+.vacancy-filters__actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+}
+
+.vacancy-filters__actions .btn {
+    flex: 1;
+    padding: 9px 12px;
+    font-size: 13px;
+}
+
+/* ========== VACANCY CARD ========== */
+.vacancy-card {
+    display: block;
+    padding: 22px;
+    background: var(--card-gradient);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    color: inherit;
+    text-decoration: none;
+    transition:
+        border-color var(--transition),
+        transform var(--transition),
+        box-shadow var(--transition);
+}
+
+.vacancy-card:hover {
+    border-color: var(--border-hover);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
+}
+
+.vacancy-card__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 12px;
+}
+
+.vacancy-card__title {
+    color: var(--white);
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -.01em;
+    margin: 0 0 4px;
+    line-height: 1.3;
+}
+
+.vacancy-card__company {
+    color: var(--silver-muted);
+    font-size: 13px;
+}
+
+.vacancy-card__company strong {
+    color: var(--silver);
+    font-weight: 600;
+}
+
+.vacancy-card__salary {
+    flex-shrink: 0;
+    padding: 6px 12px;
+    background: var(--lavender-soft);
+    border: 1px solid var(--border-hover);
+    border-radius: var(--radius-pill);
+    color: var(--lavender-light);
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.vacancy-card__salary.is-negotiable {
+    background: var(--field-bg);
+    border-color: var(--border);
+    color: var(--silver);
+    font-weight: 600;
+}
+
+.vacancy-card__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    margin-bottom: 14px;
+    color: var(--silver-muted);
+    font-size: 13px;
+}
+
+.vacancy-card__meta span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.vacancy-card__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 4px;
+}
+
+.vacancy-card__tag {
+    padding: 3px 10px;
+    background: var(--field-bg);
+    border: 1px solid var(--field-border);
+    border-radius: var(--radius-pill);
+    color: var(--silver);
+    font-size: 12px;
+    font-weight: 500;
+    transition: border-color var(--transition), color var(--transition);
+}
+
+.vacancy-card:hover .vacancy-card__tag {
+    border-color: var(--border-hover);
+    color: var(--lavender-light);
+}
+
+.vacancy-card__snippet {
+    color: var(--silver-muted);
+    font-size: 13px;
+    line-height: 1.55;
+    margin-top: 12px;
+    display: -webkit-box;
+    /* -webkit-line-clamp: 2; */
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* ========== EMPTY STATE ========== */
+.vacancies-empty {
+    padding: 48px 24px;
+    text-align: center;
+    background: var(--card-gradient);
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius);
+    color: var(--silver-muted);
+}
+
+.vacancies-empty__icon {
+    font-size: 42px;
+    margin-bottom: 12px;
+    opacity: .7;
+}
+
+.vacancies-empty h3 {
+    color: var(--white);
+    font-size: 17px;
+    margin: 0 0 6px;
+}
+
+.vacancies-empty p {
+    font-size: 13px;
+    margin: 0;
+}
+
+/* ========== PAGINATION ========== */
+.pagination {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+}
+
+.pagination a,
+.pagination span {
+    min-width: 38px;
+    height: 38px;
+    padding: 0 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+
+    color: var(--silver);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+
+    transition: all var(--transition);
+}
+
+.pagination a:hover {
+    background: var(--lavender-soft);
+    border-color: var(--border-hover);
+    color: var(--lavender-light);
+}
+
+.pagination .current {
+    background: var(--lavender);
+    border-color: var(--lavender);
+    color: #fff;
+}
+
+.pagination .disabled {
+    opacity: .4;
+    cursor: not-allowed;
+}
+
+/* ============================================================
+   DETAIL PAGE
+   ============================================================ */
+
+.vacancy-detail {
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+.vacancy-detail__back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 20px;
+    color: var(--silver-muted);
+    font-size: 13px;
+    transition: color var(--transition);
+}
+
+.vacancy-detail__back:hover {
+    color: var(--lavender-light);
+}
+
+.vacancy-detail__card {
+    padding: 32px;
+    background: var(--card-gradient);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
+}
+
+.vacancy-detail__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    padding-bottom: 22px;
+    margin-bottom: 22px;
+    border-bottom: 1px solid var(--border);
+}
+
+.vacancy-detail__title {
+    color: var(--white);
+    font-size: clamp(22px, 3vw, 30px);
+    font-weight: 800;
+    letter-spacing: -.02em;
+    margin: 0 0 8px;
+    line-height: 1.25;
+}
+
+.vacancy-detail__company {
+    color: var(--silver-muted);
+    font-size: 14px;
+}
+
+.vacancy-detail__company strong {
+    color: var(--white);
+    font-weight: 700;
+}
+
+.vacancy-detail__company a {
+    color: var(--lavender-light);
+    margin-left: 6px;
+}
+
+.vacancy-detail__salary {
+    flex-shrink: 0;
+    padding: 10px 18px;
+    background: var(--lavender-soft);
+    border: 1px solid var(--border-hover);
+    border-radius: var(--radius-pill);
+    color: var(--lavender-light);
+    font-size: 16px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.vacancy-detail__salary.is-negotiable {
+    background: var(--field-bg);
+    border-color: var(--border);
+    color: var(--silver);
+    font-size: 14px;
+}
+
+/* Метаданные детальной */
+.vacancy-detail__meta-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 12px;
+    margin-bottom: 26px;
+}
+
+.vacancy-detail__meta {
+    padding: 12px 14px;
+    background: var(--field-bg);
+    border: 1px solid var(--field-border);
+    border-radius: var(--radius-sm);
+}
+
+.vacancy-detail__meta-label {
+    display: block;
+    color: var(--silver-muted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    font-weight: 600;
+    margin-bottom: 4px;
+}
+
+.vacancy-detail__meta-value {
+    color: var(--white);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* Секции контента */
+.vacancy-detail__section {
+    margin-bottom: 24px;
+}
+
+.vacancy-detail__section:last-child {
+    margin-bottom: 0;
+}
+
+.vacancy-detail__section h2 {
+    color: var(--white);
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: .02em;
+    text-transform: uppercase;
+    margin: 0 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.vacancy-detail__section h2::before {
+    content: "";
+    width: 4px;
+    height: 16px;
+    background: var(--lavender);
+    border-radius: 2px;
+}
+
+.vacancy-detail__text {
+    color: var(--silver);
+    font-size: 14px;
+    line-height: 1.7;
+    white-space: pre-line;
+}
+
+/* CTA-кнопки */
+.vacancy-detail__actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 28px;
+    padding-top: 22px;
+    border-top: 1px solid var(--border);
+}
+
+.vacancy-detail__actions .btn {
+    padding: 12px 22px;
+    font-size: 14px;
+}
+
+/* ========== RESPONSIVE ========== */
+@media (max-width: 900px) {
+    .vacancies-layout {
+        grid-template-columns: 1fr;
+    }
+    .vacancy-filters {
+        position: static;
+    }
+    .vacancy-detail__card {
+        padding: 22px;
+    }
+    .vacancy-detail__head {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .vacancy-detail__salary {
+        align-self: flex-start;
+    }
+}

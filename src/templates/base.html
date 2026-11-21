@@ -41,7 +41,7 @@
 
             <nav class="main-nav">
                 <a href="{% url 'home' %}" class="nav-link">Главная</a>
-                <a href="{% url 'vacancies' %}" class="nav-link">Вакансии</a>
+                <a href="{% url 'vacancies:list' %}" class="nav-link">Вакансии</a>
                 <a href="#" class="nav-link">О проекте</a>
             </nav>
 
@@ -115,7 +115,7 @@
 
             <div class="footer-links">
                 <a href="{% url 'home' %}">Главная</a>
-                <a href="{% url 'vacancies' %}">Вакансии</a>
+                <a href="{% url 'vacancies:list' %}">Вакансии</a>
                 <a href="#">Контакты</a>
             </div>
 

@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ vacancy.title }} — PyWork{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'vacancie/css/vacancie.css' %}">
+{% endblock %}
+
+
+{% block content %}
+<div class="vacancy-detail">
+
+    <a href="{% url 'vacancies:list' %}" class="vacancy-detail__back">
+        ← Ко всем вакансиям
+    </a>
+
+    <article class="vacancy-detail__card">
+
+        <!-- ==================== ШАПКА ==================== -->
+        <header class="vacancy-detail__head">
+            <div>
+                <h1 class="vacancy-detail__title">{{ vacancy.title }}</h1>
+                <div class="vacancy-detail__company">
+                    {% if vacancy.company_name %}
+                        <strong>{{ vacancy.company_name }}</strong>
+                    {% else %}
+                        <strong>{{ vacancy.employer.username }}</strong>
+                    {% endif %}
+
+                    {% if vacancy.company_website %}
+                        <a href="{{ vacancy.company_website }}" target="_blank" rel="noopener noreferrer">
+                            сайт ↗
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if vacancy.salary_negotiable %}
+                <span class="vacancy-detail__salary is-negotiable">По договорённости</span>
+            {% elif vacancy.salary_min or vacancy.salary_max %}
+                <span class="vacancy-detail__salary">
+                    {% if vacancy.salary_min and vacancy.salary_max %}
+                        {{ vacancy.salary_min }}—{{ vacancy.salary_max }} {{ vacancy.get_currency_display }}
+                    {% elif vacancy.salary_min %}
+                        от {{ vacancy.salary_min }} {{ vacancy.get_currency_display }}
+                    {% else %}
+                        до {{ vacancy.salary_max }} {{ vacancy.get_currency_display }}
+                    {% endif %}
+                </span>
+            {% endif %}
+        </header>
+
+        <!-- ==================== МЕТАДАННЫЕ ==================== -->
+        <div class="vacancy-detail__meta-grid">
+            {% if vacancy.city %}
+                <div class="vacancy-detail__meta">
+                    <span class="vacancy-detail__meta-label">Город</span>
+                    <span class="vacancy-detail__meta-value">{{ vacancy.city }}</span>
+                </div>
+            {% endif %}
+
+            {% if vacancy.is_remote %}
+                <div class="vacancy-detail__meta">
+                    <span class="vacancy-detail__meta-label">Формат</span>
+                    <span class="vacancy-detail__meta-value">🌍 Удалённо</span>
+                </div>
+            {% endif %}
+
+            {% if vacancy.experience_years_min is not None %}
+                <div class="vacancy-detail__meta">
+                    <span class="vacancy-detail__meta-label">Опыт</span>
+                    <span class="vacancy-detail__meta-value">
+                        от {{ vacancy.experience_years_min }} лет
+                    </span>
+                </div>
+            {% endif %}
+
+            {% if vacancy.english_level %}
+                <div class="vacancy-detail__meta">
+                    <span class="vacancy-detail__meta-label">Английский</span>
+                    <span class="vacancy-detail__meta-value">{{ vacancy.get_english_level_display }}</span>
+                </div>
+            {% endif %}
+
+            {% if vacancy.employment_types_display %}
+                <div class="vacancy-detail__meta">
+                    <span class="vacancy-detail__meta-label">Занятость</span>
+                    <span class="vacancy-detail__meta-value">
+                        {% for et in vacancy.employment_types_display %}
+                            {{ et.name }}{% if not forloop.last %}, {% endif %}
+                        {% endfor %}
+                    </span>
+                </div>
+            {% endif %}
+
+            <div class="vacancy-detail__meta">
+                <span class="vacancy-detail__meta-label">Просмотры</span>
+                <span class="vacancy-detail__meta-value">👁 {{ vacancy.views_count }}</span>
+            </div>
+        </div>
+
+        <!-- ==================== НАВЫКИ ==================== -->
+        {% if vacancy.skills.all %}
+            <section class="vacancy-detail__section">
+                <h2>Навыки</h2>
+                <div class="vacancy-card__tags">
+                    {% for skill in vacancy.skills.all %}
+                        <span class="vacancy-card__tag">{{ skill.name }}</span>
+                    {% endfor %}
+                </div>
+            </section>
+        {% endif %}
+
+        <!-- ==================== ОПИСАНИЕ ==================== -->
+        {% if vacancy.description %}
+            <section class="vacancy-detail__section">
+                <h2>Описание</h2>
+                <div class="vacancy-detail__text">{{ vacancy.description|linebreaksbr }}</div>
+            </section>
+        {% endif %}
+
+        <!-- ==================== ОБЯЗАННОСТИ ==================== -->
+        {% if vacancy.responsibilities %}
+            <section class="vacancy-detail__section">
+                <h2>Обязанности</h2>
+                <div class="vacancy-detail__text">{{ vacancy.responsibilities|linebreaksbr }}</div>
+            </section>
+        {% endif %}
+
+        <!-- ==================== ТРЕБОВАНИЯ ==================== -->
+        {% if vacancy.requirements %}
+            <section class="vacancy-detail__section">
+                <h2>Требования</h2>
+                <div class="vacancy-detail__text">{{ vacancy.requirements|linebreaksbr }}</div>
+            </section>
+        {% endif %}
+
+        <!-- ==================== УСЛОВИЯ ==================== -->
+        {% if vacancy.conditions %}
+            <section class="vacancy-detail__section">
+                <h2>Условия</h2>
+                <div class="vacancy-detail__text">{{ vacancy.conditions|linebreaksbr }}</div>
+            </section>
+        {% endif %}
+
+        <!-- ==================== CTA ==================== -->
+        <div class="vacancy-detail__actions">
+            {% if user.is_authenticated %}
+                {% if user.role == "SEEKER" %}
+                    <button type="button" class="btn btn-primary" onclick="alert('Отклик отправлен! (демо)')">
+                        📩 Откликнуться
+                    </button>
+                {% endif %}
+                <button type="button" class="btn btn-outline" onclick="alert('Добавлено в избранное! (демо)')">
+                    ⭐ Сохранить
+                </button>
+            {% else %}
+                <a href="{% url 'login' %}" class="btn btn-primary">
+                    Войти, чтобы откликнуться
+                </a>
+            {% endif %}
+
+            <a href="{% url 'vacancies:list' %}" class="btn btn-secondary">
+                ← К списку
+            </a>
+        </div>
+
+    </article>
+</div>
+{% endblock %}

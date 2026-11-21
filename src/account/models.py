@@ -1,5 +1,6 @@
 from django.contrib.auth.models import AbstractUser, UserManager
 from django.db import models
+from vacancie.models import Skill, EmploymentType
 from django.utils import timezone
 from datetime import timedelta
 import hashlib
@@ -51,48 +52,6 @@ class User(AbstractUser):
         return f"{self.username} ({self.get_role_display()})"
 
 
-class EmploymentType(models.Model):
-    class Code(models.TextChoices):
-        FULL_TIME = "FULL_TIME", "Полная занятость"
-        PART_TIME = "PART_TIME", "Частичная занятость"
-        REMOTE = "REMOTE", "Удалённая работа"
-        INTERNSHIP = "INTERNSHIP", "Стажировка"
-        FREELANCE = "FREELANCE", "Фриланс"
-
-    code = models.CharField(max_length=20, choices=Code.choices, unique=True, verbose_name="Код")
-    name = models.CharField(max_length=100, verbose_name="Название")
-
-    class Meta:
-        verbose_name = "Тип занятости"
-        verbose_name_plural = "Типы занятости"
-        ordering = ("id",)
-
-    def __str__(self):
-        return self.name
-
-
-class Skill(models.Model):
-    class Category(models.TextChoices):
-        LANGUAGE = "LANGUAGE", "Язык программирования"
-        FRAMEWORK = "FRAMEWORK", "Фреймворк / библиотека"
-        DATABASE = "DATABASE", "База данных"
-        DEVOPS = "DEVOPS", "DevOps / инфраструктура"
-        TOOL = "TOOL", "Инструмент"
-
-    name = models.CharField(max_length=100, unique=True, verbose_name="Название")
-    category = models.CharField(
-        max_length=20, choices=Category.choices, default=Category.TOOL, verbose_name="Категория"
-    )
-
-    class Meta:
-        verbose_name = "Навык"
-        verbose_name_plural = "Навыки"
-        ordering = ("name",)
-
-    def __str__(self):
-        return self.name
-
-
 class SeekerProfile(models.Model):
     class Currency(models.TextChoices):
         RUB = "RUB", "₽ (рубль)"
@@ -120,9 +79,7 @@ class SeekerProfile(models.Model):
         max_length=2, choices=EnglishLevel.choices, blank=True, default="", verbose_name="Уровень английского"
     )
     experience_years = models.PositiveIntegerField(blank=True, null=True, verbose_name="Стаж, лет")
-    employment_types = models.ManyToManyField(
-        EmploymentType, blank=True, related_name="seeker_profiles", verbose_name="Типы занятости"
-    )
+    employment_types = models.CharField(max_length=20, choices=EmploymentType.choices, blank=True, default="", verbose_name="Тип занятости")
     skills = models.ManyToManyField(
         Skill, through="SeekerSkill", blank=True, related_name="seeker_profiles", verbose_name="Навыки"
     )
@@ -149,6 +106,12 @@ class SeekerProfile(models.Model):
 
     def __str__(self):
         return f"Профиль соискателя: {self.user.username}"
+
+    @property
+    def employment_types_display(self):
+        if not self.employment_types:
+            return []
+        return [EmploymentType(et).label for et in self.employment_types.split(',') if et]
 
     @property
     def salary_range(self):

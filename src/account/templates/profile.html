@@ -4,7 +4,7 @@
 {% block title %}Личный кабинет — PyWork{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'accounts/css/profile.css' %}">
+<link rel="stylesheet" href="{% static 'account/css/profile.css' %}">
 {% endblock %}
 
 
@@ -290,8 +290,10 @@
                     <div class="profile-field full">
                         <span class="field-label">Типы занятости</span>
                         <span class="field-value">
-                            {% if seeker_profile.employment_types.all %}
-                                {% for t in seeker_profile.employment_types.all %}{{ t.name }}{% if not forloop.last %}, {% endif %}{% endfor %}
+                            {% if seeker_profile.get_employment_types_display %}
+                                {% for et_name in seeker_profile.employment_types_display %}
+                                    <span class="skill-tag">{{ et_name }}</span>
+                                {% endfor %}
                             {% else %}
                                 <span class="not-specified">Не указаны</span>
                             {% endif %}

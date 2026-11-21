@@ -1,6 +1,8 @@
 from django import forms
 from django.contrib.auth import get_user_model
-from .models import SeekerProfile, EmployerProfile, WorkExperience, Education, SeekerSkill, Skill
+from .models import SeekerProfile, EmployerProfile, WorkExperience, Education, SeekerSkill
+from vacancie.models import EmploymentType
+from vacancie.models import Skill
 
 User = get_user_model()
 
@@ -21,6 +23,13 @@ class UserForm(forms.ModelForm):
 
 class SeekerProfileForm(forms.ModelForm):
     class Meta:
+        employment_types = forms.MultipleChoiceField(
+            choices=EmploymentType.choices,
+            widget=forms.CheckboxSelectMultiple(attrs={"class": "form-checkbox"}),
+            required=False,
+            label="Типы занятости"
+        )
+
         model = SeekerProfile
         fields = (
             "phone", "city", "desired_position", "salary_min", "salary_max", "currency",
@@ -36,7 +45,6 @@ class SeekerProfileForm(forms.ModelForm):
             "currency": forms.Select(attrs={"class": "form-input"}),
             "english_level": forms.Select(attrs={"class": "form-input"}),
             "experience_years": forms.NumberInput(attrs={"class": "form-input", "placeholder": "3", "min": 0}),
-            "employment_types": forms.SelectMultiple(attrs={"class": "form-input", "size": 5}),
             "resume_url": forms.URLInput(attrs={"class": "form-input", "placeholder": "Ссылка на резюме"}),
             "github_url": forms.URLInput(attrs={"class": "form-input", "placeholder": "GitHub"}),
             "portfolio_url": forms.URLInput(attrs={"class": "form-input", "placeholder": "Портфолио"}),
@@ -50,6 +58,11 @@ class SeekerProfileForm(forms.ModelForm):
             "resume_url": "Видно только вам",
         }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance and self.instance.pk and self.instance.employment_types:
+            self.initial['employment_types'] = self.instance.employment_types.split(',')
+
     def clean(self):
         cleaned = super().clean()
         salary_min = cleaned.get("salary_min")
@@ -57,6 +70,10 @@ class SeekerProfileForm(forms.ModelForm):
         if salary_min and salary_max and salary_min > salary_max:
             raise forms.ValidationError("«Зарплата от» не может быть больше «Зарплаты до»")
         return cleaned
+
+    def clean_employment_types(self):
+        data = self.cleaned_data.get('employment_types', [])
+        return ",".join(data)
 
 
 class WorkExperienceForm(forms.ModelForm):

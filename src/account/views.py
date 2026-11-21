@@ -18,9 +18,9 @@ from django.http import JsonResponse, HttpResponse
 from django.urls import reverse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
-
 from django.forms import modelformset_factory
 
+from account.signals import _ensure_profile
 from account.models import (
     User, AuthCode, TelegramSocialAccount,
     SeekerProfile, EmployerProfile, WorkExperience, Education, SeekerSkill,
@@ -35,25 +35,18 @@ from django_ratelimit.decorators import ratelimit
 logger = logging.getLogger(__name__)
 
 
-# def _strip_empty_extra_forms(post, prefix, field_names):
-#     total = int(post.get(f"{prefix}-TOTAL_FORMS", "0") or 0)
-#     initial = int(post.get(f"{prefix}-INITIAL_FORMS", "0") or 0)
-#     for i in range(initial, total):
-#         values = [post.get(f"{prefix}-{i}-{name}", "") for name in field_names]
-#         delete = post.get(f"{prefix}-{i}-DELETE", "")
-#         if any(v.strip() for v in values) or delete == "on":
-#             continue
-#         for name in field_names:
-#             post.pop(f"{prefix}-{i}-{name}", None)
-#         post.pop(f"{prefix}-{i}-id", None)
-#         post.pop(f"{prefix}-{i}-DELETE", None)
-
-
-def home_view(request):
-    return render(request, "base.html")
-
-def vacancies_view(request): # red
-    return render(request, "base.html")
+def _strip_empty_extra_forms(post, prefix, field_names):
+    total = int(post.get(f"{prefix}-TOTAL_FORMS", "0") or 0)
+    initial = int(post.get(f"{prefix}-INITIAL_FORMS", "0") or 0)
+    for i in range(initial, total):
+        values = [post.get(f"{prefix}-{i}-{name}", "") for name in field_names]
+        delete = post.get(f"{prefix}-{i}-DELETE", "")
+        if any(v.strip() for v in values) or delete == "on":
+            continue
+        for name in field_names:
+            post.pop(f"{prefix}-{i}-{name}", None)
+        post.pop(f"{prefix}-{i}-id", None)
+        post.pop(f"{prefix}-{i}-DELETE", None)
 
 
 def get_user_id_key(group, request):
@@ -207,13 +200,13 @@ def login_view(request):
 
         if not email:
             messages.error(request, "Введите email")
-            return render(request, "account/login.html", context)
+            return render(request, "login.html", context)
 
         try:
             validate_email(email)
         except ValidationError:
             messages.error(request, "Введите корректный email.")
-            return render(request, "account/login.html", context)
+            return render(request, "login.html", context)
         
         user = User.objects.filter(email__iexact=email).first()
 
@@ -247,7 +240,7 @@ def login_view(request):
         messages.success(request, f"Код отправлен на email {email}")
         return redirect("verify_code")
 
-    return render(request, "account/login.html", context)
+    return render(request, "login.html", context)
 
 
 @ratelimit(key='ip', rate='10/h', method='POST', block=False)
@@ -275,7 +268,7 @@ def verify_code_view(request):
 
         if not auth_code or not auth_code.verify_code(raw_code):
             messages.error(request, "Неверный или истекший код")
-            return render(request, "account/verify_code.html", {"email": email})
+            return render(request, "verify_code.html", {"email": email})
 
         user = auth_code.user or User.objects.filter(email__iexact=email).first()
         is_new_user = False
@@ -303,7 +296,7 @@ def verify_code_view(request):
 
         return redirect("profile")
 
-    return render(request, "account/verify_code.html", {"email": email})
+    return render(request, "verify_code.html", {"email": email})
 
 
 WorkExperienceFormSet = modelformset_factory(
@@ -397,7 +390,7 @@ def profile_view(request, username=None):
         "education_formset": education_formset,
         "skill_form": skill_form,
     }
-    return render(request, "account/profile.html", context)
+    return render(request, "profile.html", context)
 
 
 def _handle_save_profile(request, user, active_profile, active_form_class, edit_profile):
@@ -407,8 +400,8 @@ def _handle_save_profile(request, user, active_profile, active_form_class, edit_
     post = request.POST.copy()
     work_fields = [f.name for f in WorkExperience._meta.fields if f.name not in ("id", "seeker")]
     education_fields = [f.name for f in Education._meta.fields if f.name not in ("id", "seeker")]
-    # _strip_empty_extra_forms(post, "work", work_fields)
-    # _strip_empty_extra_forms(post, "education", education_fields)
+    _strip_empty_extra_forms(post, "work", work_fields)
+    _strip_empty_extra_forms(post, "education", education_fields)
 
     if user.role == User.Role.SEEKER and active_profile:
         work_formset = WorkExperienceFormSet(
@@ -468,7 +461,7 @@ def _handle_save_profile(request, user, active_profile, active_form_class, edit_
         "skill_form": skill_form,
         "edit_profile": True,
     }
-    return render(request, "account/profile.html", context)
+    return render(request, "profile.html", context)
 
 
 def _handle_add_skill(request, active_profile):
@@ -527,10 +520,13 @@ def select_role_view(request):
         request.user.role_selected = True
         request.user.save(update_fields=["role", "role_selected"])
 
-        from account.signals import _ensure_profile
         _ensure_profile(request.user)
 
         messages.success(request, f"Роль установлена: {request.user.get_role_display()}")
         return redirect("profile")
 
-    return render(request, "account/select_role.html")
+    return render(request, "select_role.html")
+
+
+def home_view(request):
+    return render(request, "base.html")

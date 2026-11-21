@@ -11,7 +11,6 @@ from .models import (
     TelegramSocialAccount,
     WorkExperience,
     Education,
-    Skill,
     SeekerSkill,
 )
 
@@ -82,7 +81,6 @@ class SeekerProfileAdmin(admin.ModelAdmin):
     search_fields = ("user__username", "city", "desired_position")
     list_filter = ("user__role",)
     inlines = [WorkExperienceInline, EducationInline, SeekerSkillInline]
-    filter_horizontal = ("employment_types",)
 
     @admin.display(description="Роль пользователя")
     def user_role(self, obj):
@@ -114,9 +112,3 @@ class TelegramSocialAccountAdmin(admin.ModelAdmin):
     search_fields = ("tg_id", "tg_username", "user__username", "first_name", "last_name")
     readonly_fields = ("auth_date", "created_at")
 
-
-@admin.register(Skill)
-class SkillAdmin(admin.ModelAdmin):
-    list_display = ("name", "category")
-    list_filter = ("category",)
-    search_fields = ("name",)
