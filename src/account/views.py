@@ -14,7 +14,7 @@ from django.core.mail import send_mail
 from django.core.validators import validate_email
 from django.core.exceptions import ValidationError
 from django.conf import settings
-from django.http import JsonResponse
+from django.http import JsonResponse, HttpResponse
 from django.urls import reverse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
@@ -35,20 +35,18 @@ from django_ratelimit.decorators import ratelimit
 logger = logging.getLogger(__name__)
 
 
-def _strip_empty_extra_forms(post, prefix, field_names):
-    """Удаляет из POST пустые новые (extra) формы формсета, чтобы
-    обязательные поля не блокировали сохранение профиля."""
-    total = int(post.get(f"{prefix}-TOTAL_FORMS", "0") or 0)
-    initial = int(post.get(f"{prefix}-INITIAL_FORMS", "0") or 0)
-    for i in range(initial, total):
-        values = [post.get(f"{prefix}-{i}-{name}", "") for name in field_names]
-        delete = post.get(f"{prefix}-{i}-DELETE", "")
-        if any(v.strip() for v in values) or delete == "on":
-            continue
-        for name in field_names:
-            post.pop(f"{prefix}-{i}-{name}", None)
-        post.pop(f"{prefix}-{i}-id", None)
-        post.pop(f"{prefix}-{i}-DELETE", None)
+# def _strip_empty_extra_forms(post, prefix, field_names):
+#     total = int(post.get(f"{prefix}-TOTAL_FORMS", "0") or 0)
+#     initial = int(post.get(f"{prefix}-INITIAL_FORMS", "0") or 0)
+#     for i in range(initial, total):
+#         values = [post.get(f"{prefix}-{i}-{name}", "") for name in field_names]
+#         delete = post.get(f"{prefix}-{i}-DELETE", "")
+#         if any(v.strip() for v in values) or delete == "on":
+#             continue
+#         for name in field_names:
+#             post.pop(f"{prefix}-{i}-{name}", None)
+#         post.pop(f"{prefix}-{i}-id", None)
+#         post.pop(f"{prefix}-{i}-DELETE", None)
 
 
 def home_view(request):
@@ -172,7 +170,7 @@ def telegram_callback_view(request):
         user.tg_id = tg_id
         user.save(update_fields=["tg_id"])
 
-    login(request, user, backend="account.social_backends.TelegramAuth")
+    login(request, user, backend="account.backends.CodeAuthBackend")
     messages.success(request, f"Добро пожаловать, {user.username}!")
 
     if request.method == "POST":
@@ -183,7 +181,7 @@ def telegram_callback_view(request):
             "username": user.username,
         })
 
-    return redirect("profile")
+    return HttpResponse("OK")
 
 
 @ratelimit(key='ip', rate='5/h', method='POST', block=False)
@@ -195,9 +193,13 @@ def login_view(request):
     if request.user.is_authenticated:
         return redirect("profile")
 
+    bot_token = getattr(settings, "TELEGRAM_BOT_TOKEN", "")
+    bot_id = bot_token.split(":")[0] if bot_token else ""
+
     context = {
         "auth_url": request.build_absolute_uri(reverse("telegram_callback")),
         "bot_username": getattr(settings, "TELEGRAM_BOT_USERNAME", ""),
+        "bot_id": bot_id,
     }
     
     if request.method == "POST":
@@ -405,8 +407,8 @@ def _handle_save_profile(request, user, active_profile, active_form_class, edit_
     post = request.POST.copy()
     work_fields = [f.name for f in WorkExperience._meta.fields if f.name not in ("id", "seeker")]
     education_fields = [f.name for f in Education._meta.fields if f.name not in ("id", "seeker")]
-    _strip_empty_extra_forms(post, "work", work_fields)
-    _strip_empty_extra_forms(post, "education", education_fields)
+    # _strip_empty_extra_forms(post, "work", work_fields)
+    # _strip_empty_extra_forms(post, "education", education_fields)
 
     if user.role == User.Role.SEEKER and active_profile:
         work_formset = WorkExperienceFormSet(

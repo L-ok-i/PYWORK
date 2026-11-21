@@ -470,3 +470,8 @@
         font-size: 11px;
     }
 }
+
+#telegram-widget-container iframe { 
+    background: transparent !important; 
+    border-radius: 10px; 
+}

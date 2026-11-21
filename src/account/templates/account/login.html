@@ -13,7 +13,9 @@
     <div class="auth-card">
 
         <div class="auth-header">
-            <div class="auth-icon"><img src="{% static 'img/logo.png' %}" alt="logo"></div>
+            <div class="auth-icon">
+                <img src="{% static 'img/logo.png' %}" alt="PyWork">
+            </div>
             <h1 class="auth-title">Вход в систему</h1>
         </div>
 
@@ -36,52 +38,38 @@
             </button>
         </form>
 
-        {% if bot_username %}
-            <div class="auth-divider"><span>или</span></div>
+{% if bot_username %}
+    <div class="auth-divider"><span>или</span></div>
+    
+    <div id="telegram-widget-container" style="display:flex; justify-content:center;">
+        <script async src="https://telegram.org/js/telegram-widget.js?22"
+                data-telegram-login="{{ bot_username }}"
+                data-size="large"
+                data-radius="10"
+                data-onauth="onTelegramAuth(user)"
+                data-request-access="write">
+        </script>
+    </div>
 
-            <div class="auth-telegram">
-                <div id="telegram-button-container"></div>
-
-                <script>
-                    window.onTelegramAuth = function (user) {
-                        fetch("{{ auth_url }}", {
-                            method: "POST",
-                            headers: {
-                                "Content-Type": "application/x-www-form-urlencoded",
-                                "X-CSRFToken": "{{ csrf_token }}",
-                                "X-Requested-With": "XMLHttpRequest"
-                            },
-                            body: new URLSearchParams(user)
-                        })
-                        .then(response => {
-                            if (response.redirected) {
-                                window.location.href = response.url;
-                                return null;
-                            }
-                            return response.json().then(data => {
-                                if (data.success && data.redirect) {
-                                    window.location.href = data.redirect;
-                                } else {
-                                    console.error("Сервер вернул ошибку:", data);
-                                }
-                            });
-                        })
-                        .catch(err => {
-                            console.error("Ошибка сети при авторизации:", err);
-                        });
-                    };
-                </script>
-
-                <script async src="https://telegram.org/js/telegram-widget.js?22"
-                        data-telegram-login="{{ bot_username }}"
-                        data-size="medium"
-                        data-request-access="write"
-                        data-hide_name="false"
-                        data-hide_photo="false"
-                        data-onauth="onTelegramAuth(user)">
-                </script>
-            </div>
-        {% endif %}
+    <script>
+        window.onTelegramAuth = function (user) {
+            fetch("{% url 'telegram_callback' %}", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/x-www-form-urlencoded",
+                    "X-CSRFToken": "{{ csrf_token }}"
+                },
+                body: new URLSearchParams(user)
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success && data.redirect) {
+                    window.location.href = data.redirect;
+                }
+            });
+        };
+    </script>
+{% endif %}
 
     </div>
 </div>
