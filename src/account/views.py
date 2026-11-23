@@ -177,7 +177,8 @@ def telegram_callback_view(request):
     return HttpResponse("OK")
 
 
-@ratelimit(key='ip', rate='5/h', method='POST', block=False)
+@ratelimit(key='ip', rate='6/h', method='POST', block=False)
+@ratelimit(key='ip', rate='2/m', method='POST', block=False)
 def login_view(request):
     if getattr(request, 'limited', False):
         messages.error(request, "Вы отправили слишком много писем. Попробуйте позже.")

@@ -70,7 +70,16 @@ WSGI_APPLICATION = 'PYWORK.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-DATABASES = {"default": ENV.db("DATABASE_URL", default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}")}
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': ENV("POSTGRES_NAME"),
+        'USER': ENV("POSTGRES_USER_NAME"),
+        'PASSWORD': ENV("POSTGRES_PASSWORD"),
+        'HOST': ENV("POSTGRES_HOST"),
+        'PORT': ENV("POSTGRES_PORT"),
+    }
+}
 
 
 # Password validation
@@ -166,10 +175,21 @@ TELEGRAM_LOGIN_REQUIRED_HOST = ENV("TELEGRAM_LOGIN_REQUIRED_HOST")
 
 CACHES = {
     "default": {
-        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
-        "LOCATION": "my_cache_table",
-    }
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": ENV("REDIS_HOST"),
+        "OPTIONS": {
+            "CLIENT_CLASS": "django_redis.client.DefaultClient",
+        }
+    },
+    "ratelimit": {
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": ENV("REDIS_HOST_RATELIMIT"),
+        "OPTIONS": {"CLIENT_CLASS": "django_redis.client.DefaultClient"},
+    },
 }
+
+RATELIMIT_USE_CACHE = "ratelimit"
+RATELIMIT_FAIL_OPEN = False
 
 # SESSION_COOKIE_SECURE = not DEBUG
 # CSRF_COOKIE_SECURE = not DEBUG
