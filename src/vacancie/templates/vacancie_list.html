@@ -179,37 +179,37 @@
             </div>
         {% endfor %}
 
-        <!-- ==================== ПАГИНАЦИЯ ==================== -->
         {% if page_obj.has_other_pages %}
-            <nav class="pagination" aria-label="Пагинация">
+        <nav class="pagination" aria-label="Навигация по страницам">
+            
+            {# Кнопка "В начало" #}
+            {% if page_obj.has_previous %}
+                <a href="?{{ base_query }}page=1" class="page-btn page-nav" title="Первая страница">«</a>
+                <a href="?{{ base_query }}page={{ page_obj.previous_page_number }}" class="page-btn page-nav">‹</a>
+            {% else %}
+                <span class="page-btn page-nav disabled">«</span>
+                <span class="page-btn page-nav disabled">‹</span>
+            {% endif %}
 
-                {% if page_obj.has_previous %}
-                    <a href="?{% for key, values in request.GET.lists %}{% if key != 'page' %}{% for v in values %}{{ key }}={{ v|urlencode }}&{% endfor %}{% endif %}{% endfor %}page={{ page_obj.previous_page_number }}">
-                        ←
-                    </a>
-                {% else %}
-                    <span class="disabled">←</span>
+            {# Номера страниц #}
+            {% for num in page_obj.paginator.page_range %}
+                {% if page_obj.number == num %}
+                    <span class="page-btn current">{{ num }}</span>
+                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                    <a href="?{{ base_query }}page={{ num }}" class="page-btn">{{ num }}</a>
                 {% endif %}
+            {% endfor %}
 
-                {% for num in page_obj.paginator.page_range %}
-                    {% if num == page_obj.number %}
-                        <span class="current">{{ num }}</span>
-                    {% elif num > page_obj.number|add:"-3" and num < page_obj.number|add:"3" %}
-                        <a href="?{% for key, values in request.GET.lists %}{% if key != 'page' %}{% for v in values %}{{ key }}={{ v|urlencode }}&{% endfor %}{% endif %}{% endfor %}page={{ num }}">
-                            {{ num }}
-                        </a>
-                    {% endif %}
-                {% endfor %}
+            {# Кнопка "В конец" #}
+            {% if page_obj.has_next %}
+                <a href="?{{ base_query }}page={{ page_obj.next_page_number }}" class="page-btn page-nav">›</a>
+                <a href="?{{ base_query }}page={{ page_obj.paginator.num_pages }}" class="page-btn page-nav" title="Последняя страница">»</a>
+            {% else %}
+                <span class="page-btn page-nav disabled">›</span>
+                <span class="page-btn page-nav disabled">»</span>
+            {% endif %}
 
-                {% if page_obj.has_next %}
-                    <a href="?{% for key, values in request.GET.lists %}{% if key != 'page' %}{% for v in values %}{{ key }}={{ v|urlencode }}&{% endfor %}{% endif %}{% endfor %}page={{ page_obj.next_page_number }}">
-                        →
-                    </a>
-                {% else %}
-                    <span class="disabled">→</span>
-                {% endif %}
-
-            </nav>
+        </nav>
         {% endif %}
 
     </div>

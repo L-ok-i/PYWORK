@@ -321,6 +321,72 @@
     cursor: not-allowed;
 }
 
+/* ========== PAGINATION ========== */
+.pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    margin-top: 32px;
+    flex-wrap: wrap;
+}
+
+.page-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    
+    min-width: 40px;
+    height: 40px;
+    padding: 0 12px;
+    
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    
+    color: var(--silver);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    
+    transition: all 0.2s ease;
+}
+
+.page-btn:hover:not(.disabled):not(.current) {
+    background: var(--lavender-soft);
+    border-color: var(--border-hover);
+    color: var(--lavender-light);
+    transform: translateY(-1px);
+}
+
+.page-btn.current {
+    background: var(--lavender);
+    border-color: var(--lavender);
+    color: #fff;
+    box-shadow: 0 4px 12px var(--lavender-glow);
+    cursor: default;
+}
+
+.page-btn.disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    background: var(--field-bg);
+}
+
+.page-nav {
+    font-size: 16px;
+    padding: 0 14px;
+}
+
+@media (max-width: 600px) {
+    .page-btn {
+        min-width: 34px;
+        height: 34px;
+        padding: 0 8px;
+        font-size: 13px;
+    }
+}
+
 /* ============================================================
    DETAIL PAGE
    ============================================================ */

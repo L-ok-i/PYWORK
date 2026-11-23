@@ -6,7 +6,6 @@ from .models import Vacancy, Skill, EmploymentType
 from .filters import filter_vacancies
 
 
-
 def get_client_ip(request):
     x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
     if x_forwarded_for:
@@ -15,12 +14,20 @@ def get_client_ip(request):
         ip = request.META.get('REMOTE_ADDR')
     return ip
 
+
 def vacancy_list(request):
     qs = Vacancy.objects.published().with_related()
     qs = filter_vacancies(qs, request.GET)
 
-    paginator = Paginator(qs, 20)
+    paginator = Paginator(qs, 10)
     page = paginator.get_page(request.GET.get("page"))
+
+    query_params = request.GET.copy()
+    if 'page' in query_params:
+        del query_params['page']
+    base_query = query_params.urlencode()
+    if base_query:
+        base_query += "&"
 
     context = {
         "page_obj": page,
@@ -28,6 +35,7 @@ def vacancy_list(request):
         "skills": Skill.objects.all(),
         "employment_types": EmploymentType.choices,
         "total": paginator.count,
+        "base_query": base_query,
     }
     return render(request, "vacancie_list.html", context)
 
