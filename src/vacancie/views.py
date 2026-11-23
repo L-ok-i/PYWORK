@@ -1,10 +1,19 @@
 from django.shortcuts import get_object_or_404, render
 from django.core.paginator import Paginator
 from django.db.models import F
-
+from django.core.cache import cache
 from .models import Vacancy, Skill, EmploymentType
 from .filters import filter_vacancies
 
+
+
+def get_client_ip(request):
+    x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
+    if x_forwarded_for:
+        ip = x_forwarded_for.split(',')[0].strip()
+    else:
+        ip = request.META.get('REMOTE_ADDR')
+    return ip
 
 def vacancy_list(request):
     qs = Vacancy.objects.published().with_related()
@@ -26,6 +35,18 @@ def vacancy_list(request):
 def vacancy_detail(request, pk):
     vacancy = get_object_or_404(Vacancy.objects.with_related(), pk=pk)
 
-    Vacancy.objects.filter(pk=pk).update(views_count=F("views_count") + 1)
+    if request.user.is_authenticated:
+        viewer_key = f"user_{request.user.id}"
+        
+        if vacancy.employer_id == request.user.id:
+            return render(request, "vacancie_detail.html", {"vacancy": vacancy})
+    else:
+        viewer_key = f"ip_{get_client_ip(request)}"
+
+    cache_key = f"viewed_{viewer_key}_vacancy_{vacancy.pk}"
+
+    if cache.add(cache_key, True, timeout=86400):
+        Vacancy.objects.filter(pk=pk).update(views_count=F("views_count") + 1)
+        vacancy.refresh_from_db(fields=["views_count"])
 
     return render(request, "vacancie_detail.html", {"vacancy": vacancy})
