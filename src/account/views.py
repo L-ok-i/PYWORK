@@ -6,11 +6,11 @@ import uuid
 from datetime import datetime, timezone as dt_timezone
 
 from django.shortcuts import get_object_or_404, render, redirect
-from django.utils.datastructures import MultiValueDict
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.core.mail import send_mail
+from .tasks import send_login_code_email
 from django.core.validators import validate_email
 from django.core.exceptions import ValidationError
 from django.conf import settings
@@ -230,13 +230,21 @@ def login_view(request):
             target=email,
         )
 
-        send_mail(
-            subject="Код входа на PyWork",
-            message=f"Ваш код для входа: {raw_code}\nКод действителен 10 минут.",
-            from_email=settings.DEFAULT_FROM_EMAIL,
-            recipient_list=[email],
-            fail_silently=False,
-        )
+        try:
+            if settings.DEBUG:
+                send_mail(
+                    subject="Код входа на PyWork",
+                    message=f"Ваш код для входа: {raw_code}\nКод действителен 10 минут.",
+                    from_email=settings.DEFAULT_FROM_EMAIL,
+                    recipient_list=[email],
+                    fail_silently=False,
+                )
+            else:
+                send_login_code_email.delay(email, raw_code)
+        except Exception as e:
+            messages.error(request, "Сервис отправки писем временно недоступен. Попробуйте позже.")
+            return redirect("login")
+            
         request.session["auth_email"] = email
         messages.success(request, f"Код отправлен на email {email}")
         return redirect("verify_code")

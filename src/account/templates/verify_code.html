@@ -48,18 +48,7 @@
 
             <div class="form-group">
                 <label for="code">Код подтверждения</label>
-                <input type="text"
-                       name="code"
-                       id="code"
-                       class="verify-code-input"
-                       placeholder="000000"
-                       required
-                       maxlength="36"
-                       inputmode="numeric"
-                       autocomplete="one-time-code"
-                       spellcheck="false"
-                       autocapitalize="off"
-                       autofocus>
+                <input type="text" name="code" id="code" class="verify-code-input" placeholder="000000" required maxlength="6" autocomplete="one-time-code" autofocus>
             </div>
 
             <button type="submit" class="btn btn-primary btn-block">
@@ -67,6 +56,25 @@
             </button>
         </form>
 
+        <div id="resend-block" style="margin-top: 20px; text-align: center; display: none;">
+            <p style="color: var(--silver-muted); font-size: 13px; margin-bottom: 10px;">
+                Письмо не пришло? Проверьте «Спам». Если его нет — подождите или попробуйте снова.
+            </p>
+            <a href="{% url 'login' %}" class="btn btn-secondary btn-block" style="font-size: 13px;">
+                ← Вернуться и отправить заново
+            </a>
+        </div>
+
+        <script>
+            setTimeout(function() {
+                const block = document.getElementById('resend-block');
+                if (block) {
+                    block.style.display = 'block';
+                    block.style.opacity = 0;
+                    setTimeout(() => { block.style.transition = 'opacity 0.5s'; block.style.opacity = 1; }, 10);
+                }
+            }, 30000); 
+        </script>
     </div>
 </div>
 {% endblock %}
