@@ -2,6 +2,7 @@ from django.shortcuts import get_object_or_404, render
 from django.core.paginator import Paginator
 from django.db.models import F, Count
 from django.core.cache import cache
+from django.http import Http404
 from .models import Vacancy, Skill, EmploymentType
 from .filters import filter_vacancies
 
@@ -44,6 +45,8 @@ def vacancy_list(request):
         "all_skill_names": all_skill_names,
         "skills": Skill.objects.all(),
         "employment_types": EmploymentType.choices,
+        "selected_employment": request.GET.getlist("employment"),
+        "selected_skills": request.GET.getlist("skill"),
         "total": paginator.count,
         "base_query": base_query,
     }
@@ -53,10 +56,14 @@ def vacancy_list(request):
 def vacancy_detail(request, pk):
     vacancy = get_object_or_404(Vacancy.objects.with_related(), pk=pk)
 
+    is_owner = request.user.is_authenticated and vacancy.employer_id == request.user.id
+    if vacancy.status != Vacancy.Status.PUBLISHED and not is_owner and not request.user.is_staff:
+        raise Http404
+
     if request.user.is_authenticated:
         viewer_key = f"user_{request.user.id}"
-        
-        if vacancy.employer_id == request.user.id:
+
+        if is_owner:
             return render(request, "vacancie_detail.html", {"vacancy": vacancy})
     else:
         viewer_key = f"ip_{get_client_ip(request)}"

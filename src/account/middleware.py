@@ -46,7 +46,7 @@ class ContentSecurityPolicyMiddleware:
             "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://telegram.org https://oauth.telegram.org; "
             "style-src 'self' 'unsafe-inline'; "
             "img-src 'self' data: https://telegram.org https://oauth.telegram.org; "
-            "connect-src 'self'; "
+            "connect-src 'self' https://telegram.org https://oauth.telegram.org; "
             "frame-src https://oauth.telegram.org https://telegram.org; "
             "frame-ancestors 'self';"
         )

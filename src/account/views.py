@@ -8,13 +8,14 @@ from datetime import datetime, timezone as dt_timezone
 from django.shortcuts import get_object_or_404, render, redirect
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.views import redirect_to_login
 from django.contrib import messages
 from django.core.mail import send_mail
 from .tasks import send_login_code_email
 from django.core.validators import validate_email
 from django.core.exceptions import ValidationError
 from django.conf import settings
-from django.http import JsonResponse, HttpResponse
+from django.http import JsonResponse
 from django.urls import reverse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
@@ -174,7 +175,7 @@ def telegram_callback_view(request):
             "username": user.username,
         })
 
-    return HttpResponse("OK")
+    return redirect("profile")
 
 
 @ratelimit(key='ip', rate='6/h', method='POST', block=False)
@@ -323,6 +324,9 @@ EducationFormSet = modelformset_factory(
 )
 
 def profile_view(request, username=None):
+    if username is None and not request.user.is_authenticated:
+        return redirect_to_login(request.get_full_path())
+
     viewer = request.user
 
     if username:
@@ -434,12 +438,14 @@ def _handle_save_profile(request, user, active_profile, active_form_class, edit_
             active_form.save()
         if work_formset:
             for form in work_formset:
+                if not form.is_valid():
+                    continue 
                 if form.instance.pk:
                     if form.cleaned_data.get("DELETE"):
                         form.instance.delete()
                     else:
                         form.save()
-                elif form.has_data() and not form.cleaned_data.get("DELETE"):
+                elif form.has_changed() and not form.cleaned_data.get("DELETE"):
                     obj = form.save(commit=False)
                     obj.seeker = active_profile
                     obj.save()
@@ -450,7 +456,7 @@ def _handle_save_profile(request, user, active_profile, active_form_class, edit_
                         form.instance.delete()
                     else:
                         form.save()
-                elif form.has_data() and not form.cleaned_data.get("DELETE"):
+                elif form.has_changed() and not form.cleaned_data.get("DELETE"):
                     obj = form.save(commit=False)
                     obj.seeker = active_profile
                     obj.save()
@@ -488,10 +494,11 @@ def _handle_add_skill(request, active_profile):
 
 
 def _handle_remove_skill(request, active_profile):
+    skill_id = request.POST.get("remove_skill") or request.POST.get("skill_id")
     try:
         link = SeekerSkill.objects.get(
             seeker=active_profile,
-            skill_id=request.POST.get("skill_id"),
+            skill_id=skill_id,
         )
         link.delete()
         messages.success(request, "Навык удалён")
@@ -538,4 +545,4 @@ def select_role_view(request):
 
 
 def home_view(request):
-    return render(request, "base.html")
+    return render(request, "home.html")

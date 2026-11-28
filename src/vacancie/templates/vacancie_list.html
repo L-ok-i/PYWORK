@@ -50,7 +50,7 @@
                         <input type="checkbox"
                                name="employment"
                                value="{{ et.0 }}"
-                               {% if et.0|stringformat:"s" in request.GET.getlist.employment %}checked{% endif %}>
+                               {% if et.0 in selected_employment %}checked{% endif %}>
                         {{ et.1 }}
                     </label>
                 {% endfor %}
@@ -63,7 +63,7 @@
                         <input type="checkbox"
                                name="skill"
                                value="{{ skill.id }}"
-                               {% if skill.id|stringformat:"s" in request.GET.getlist.skill %}checked{% endif %}>
+                               {% if skill.id|stringformat:"s" in selected_skills %}checked{% endif %}>
                         {{ skill.name }}
                     </label>
                 {% empty %}
@@ -169,7 +169,7 @@
                     {% if vacancy.employment_types_display %}
                         <span>
                             🕒 {% for et in vacancy.employment_types_display %}
-                            {{ et.name }}{% if not forloop.last %}, {% endif %}
+                            {{ et }}{% if not forloop.last %}, {% endif %}
                             {% endfor %}
                         </span>
                     {% endif %}

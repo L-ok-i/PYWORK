@@ -10,26 +10,25 @@ User = get_user_model()
 class UserForm(forms.ModelForm):
     class Meta:
         model = User
-        fields = ("username", "first_name", "last_name", "email", "tg_id", "avatar")
+        fields = ("username", "first_name", "last_name", "email", "avatar")
         widgets = {
             "username": forms.TextInput(attrs={"class": "form-input", "placeholder": "Никнейм"}),
             "first_name": forms.TextInput(attrs={"class": "form-input", "placeholder": "Имя"}),
             "last_name": forms.TextInput(attrs={"class": "form-input", "placeholder": "Фамилия"}),
             "email": forms.EmailInput(attrs={"class": "form-input", "placeholder": "email@example.com"}),
-            "tg_id": forms.TextInput(attrs={"class": "form-input", "placeholder": "ID Telegram"}),
             "avatar": forms.FileInput(attrs={"class": "form-image", "placeholder": "Аватар"})
         }
 
 
 class SeekerProfileForm(forms.ModelForm):
-    class Meta:
-        employment_types = forms.MultipleChoiceField(
-            choices=EmploymentType.choices,
-            widget=forms.CheckboxSelectMultiple(attrs={"class": "form-checkbox"}),
-            required=False,
-            label="Типы занятости"
-        )
+    employment_types = forms.MultipleChoiceField(
+        choices=EmploymentType.choices,
+        widget=forms.CheckboxSelectMultiple(attrs={"class": "form-checkbox"}),
+        required=False,
+        label="Типы занятости",
+    )
 
+    class Meta:
         model = SeekerProfile
         fields = (
             "phone", "city", "desired_position", "salary_min", "salary_max", "currency",
@@ -72,7 +71,7 @@ class SeekerProfileForm(forms.ModelForm):
         return cleaned
 
     def clean_employment_types(self):
-        data = self.cleaned_data.get('employment_types', [])
+        data = self.cleaned_data.get('employment_types') or []
         return ",".join(data)
 
 
@@ -114,6 +113,12 @@ class EducationForm(forms.ModelForm):
             "start_year": forms.NumberInput(attrs={"class": "form-input", "min": 1950, "max": 2100}),
             "end_year": forms.NumberInput(attrs={"class": "form-input", "min": 1950, "max": 2100}),
         }
+        required = False
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['institution'].required = False
+        self.fields['start_year'].required = False
 
     def clean(self):
         cleaned = super().clean()

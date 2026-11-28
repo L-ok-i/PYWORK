@@ -6,12 +6,13 @@ from datetime import timedelta
 import hashlib
 import hmac
 import secrets
-import os
+import uuid
 
 
 def user_avatar_path(instance, filename):
-    ext = filename.split('.')[-1]
-    return os.path.join('avatars', f'user_{instance.id}', f'avatar.{ext}')
+    ext = filename.rsplit('.', 1)[-1].lower()
+    ident = instance.pk or uuid.uuid4().hex
+    return f'avatars/user_{ident}/avatar.{ext}'
 
 class CustomUserManager(UserManager):
     def create_user(self, username, email=None, password=None, **extra_fields):
@@ -79,7 +80,7 @@ class SeekerProfile(models.Model):
         max_length=2, choices=EnglishLevel.choices, blank=True, default="", verbose_name="Уровень английского"
     )
     experience_years = models.PositiveIntegerField(blank=True, null=True, verbose_name="Стаж, лет")
-    employment_types = models.CharField(max_length=20, choices=EmploymentType.choices, blank=True, default="", verbose_name="Тип занятости")
+    employment_types = models.CharField(max_length=255, blank=True, default="", verbose_name="Типы занятости")
     skills = models.ManyToManyField(
         Skill, through="SeekerSkill", blank=True, related_name="seeker_profiles", verbose_name="Навыки"
     )
@@ -111,7 +112,16 @@ class SeekerProfile(models.Model):
     def employment_types_display(self):
         if not self.employment_types:
             return []
-        return [EmploymentType(et).label for et in self.employment_types.split(',') if et]
+        labels = []
+        for et in self.employment_types.split(','):
+            et = et.strip()
+            if not et:
+                continue
+            try:
+                labels.append(EmploymentType(et).label)
+            except ValueError:
+                continue
+        return labels
 
     @property
     def salary_range(self):
@@ -159,12 +169,12 @@ class Education(models.Model):
     seeker = models.ForeignKey(
         SeekerProfile, on_delete=models.CASCADE, related_name="educations", verbose_name="Соискатель"
     )
-    institution = models.CharField(max_length=255, verbose_name="Учебное заведение")
+    institution = models.CharField(max_length=255, blank=True, default="", verbose_name="Учебное заведение")
     faculty = models.CharField(max_length=255, blank=True, default="", verbose_name="Факультет / специальность")
     degree = models.CharField(
         max_length=20, choices=Degree.choices, default=Degree.BACHELOR, verbose_name="Уровень образования"
     )
-    start_year = models.PositiveSmallIntegerField(verbose_name="Год начала")
+    start_year = models.PositiveSmallIntegerField(blank=True, null=True, verbose_name="Год начала")
     end_year = models.PositiveSmallIntegerField(blank=True, null=True, verbose_name="Год окончания")
 
     class Meta:

@@ -1,12 +1,13 @@
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
-import os
+import uuid
 
 
 def company_logo_path(instance, filename):
-    ext = filename.split('.')[-1]
-    return os.path.join('company_logo', f'company_{instance.id}', f'logo.{ext}')
+    ext = filename.rsplit('.', 1)[-1].lower()
+    ident = instance.pk or uuid.uuid4().hex
+    return f'company_logo/company_{ident}/logo.{ext}'
 
 class EmploymentType(models.TextChoices):
     FULL_TIME = "FULL_TIME", "Полная занятость"
@@ -108,7 +109,7 @@ class Vacancy(models.Model):
         blank=True, default="", verbose_name="Английский",
     )
     
-    employment_types = models.CharField(max_length=20, choices=EmploymentType.choices, blank=True, default="", verbose_name="Тип занятости")
+    employment_types = models.CharField(max_length=255, choices=EmploymentType.choices, blank=True, default="", verbose_name="Тип занятости")
 
     skills = models.ManyToManyField(
         Skill, blank=True, related_name="vacancies", verbose_name="Навыки"
@@ -151,7 +152,16 @@ class Vacancy(models.Model):
     def employment_types_display(self):
         if not self.employment_types:
             return []
-        return [EmploymentType(et).label for et in self.employment_types.split(',') if et]
+        labels = []
+        for et in self.employment_types.split(','):
+            et = et.strip()
+            if not et:
+                continue
+            try:
+                labels.append(EmploymentType(et).label)
+            except ValueError:
+                continue
+        return labels
 
     def __str__(self):
         return self.title

@@ -1,5 +1,5 @@
 #uv run celery -A PYWORK worker -l info --pool=solo
-#uv run celery -A PYWORK beat -l info --scheduler django_celery_beat.schedulers:DatabaseScheduler
+#uv run celery -A PYWORK beat -l info
 import os
 from celery import Celery
 

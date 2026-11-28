@@ -121,13 +121,6 @@
                                 <div style="color:var(--danger); font-size:12px; margin-top:4px;">{{ user_form.email.errors }}</div>
                             {% endif %}
                         </div>
-                        <div class="edit-field-block full">
-                            <label>Telegram ID</label>
-                            {{ user_form.tg_id }}
-                            {% if user_form.tg_id.errors %}
-                                <div style="color:var(--danger); font-size:12px; margin-top:4px;">{{ user_form.tg_id.errors }}</div>
-                            {% endif %}
-                        </div>
                     </div>
 
                     {% if active_form %}
@@ -144,7 +137,7 @@
                                 <div class="formset-item">
                                     {% if fs.instance.pk %}
                                         <div class="formset-item-label">
-                                            Запись #{{ fs.instance.pk }} (пустые поля — удаление)
+                                            Запись #{{ fs.instance.pk }}
                                         </div>
                                     {% endif %}
                                     {{ fs.as_p }}
@@ -187,15 +180,11 @@
                                     {% for ss in seeker_profile.seeker_skills.all %}
                                         <li class="skill-list-item">
                                             <span>{{ ss.skill.name }} — {{ ss.get_level_display }}</span>
-                                            <form method="post">
-                                                {% csrf_token %}
-                                                <input type="hidden" name="skill_id" value="{{ ss.skill.id }}">
-                                                <button type="submit" name="remove_skill" value="1"
-                                                        class="btn btn-danger"
-                                                        style="padding:5px 12px; font-size:12px;">
-                                                    ✕ Удалить
-                                                </button>
-                                            </form>
+                                            <button type="submit" form="remove-skill-{{ ss.skill.id }}"
+                                                    class="btn btn-danger"
+                                                    style="padding:5px 12px; font-size:12px;">
+                                                ✕ Удалить
+                                            </button>
                                         </li>
                                     {% endfor %}
                                 </ul>
@@ -212,6 +201,15 @@
                         </button>
                     </div>
                 </form>
+
+                {% if skill_form and user.role == "SEEKER" %}
+                    {% for ss in seeker_profile.seeker_skills.all %}
+                        <form id="remove-skill-{{ ss.skill.id }}" method="post" style="display:none;">
+                            {% csrf_token %}
+                            <input type="hidden" name="remove_skill" value="{{ ss.skill.id }}">
+                        </form>
+                    {% endfor %}
+                {% endif %}
             </div>
 
         {% else %}
@@ -290,7 +288,7 @@
                     <div class="profile-field full">
                         <span class="field-label">Типы занятости</span>
                         <span class="field-value">
-                            {% if seeker_profile.get_employment_types_display %}
+                            {% if seeker_profile.employment_types_display %}
                                 {% for et_name in seeker_profile.employment_types_display %}
                                     <span class="skill-tag">{{ et_name }}</span>
                                 {% endfor %}
