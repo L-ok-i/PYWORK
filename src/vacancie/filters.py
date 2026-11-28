@@ -11,6 +11,10 @@ def filter_vacancies(qs, params):
             | Q(skills__name__icontains=q)
         ).distinct()
 
+    skill_name = params.get("skill_name", "").strip()
+    if skill_name:
+        qs = qs.filter(skills__name__icontains=skill_name).distinct()
+
     skill_ids = params.getlist("skill")
     if skill_ids:
         qs = qs.filter(skills__id__in=skill_ids).distinct()

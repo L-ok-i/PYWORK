@@ -58,7 +58,7 @@
 
             <div class="vacancy-filters__group">
                 <label class="vacancy-filters__label">Навыки</label>
-                {% for skill in skills %}
+                {% for skill in popular_skills %}
                     <label class="vacancy-filters__check">
                         <input type="checkbox"
                                name="skill"
@@ -68,9 +68,27 @@
                     </label>
                 {% empty %}
                     <span style="color: var(--silver-muted); font-size: 13px;">
-                        Навыки не добавлены
+                        Навыки пока не добавлены
                     </span>
                 {% endfor %}
+            </div>
+
+            <div class="vacancy-filters__group">
+                <label class="vacancy-filters__label" for="skill_name">Поиск навыка</label>
+                <input type="text"
+                       id="skill_name"
+                       name="skill_name"
+                       list="all-skills"
+                       placeholder="Например: Django"
+                       value="{{ request.GET.skill_name|default:'' }}"
+                       autocomplete="off">
+                
+                <!-- Список для автодополнения -->
+                <datalist id="all-skills">
+                    {% for name in all_skill_names %}
+                        <option value="{{ name }}">
+                    {% endfor %}
+                </datalist>
             </div>
 
             <div class="vacancy-filters__group">

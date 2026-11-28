@@ -32,6 +32,8 @@ dependencies = [
     "django-redis>=7.0.0",
     "django-celery-beat>=2.1.0",
     "packaging>=26.4",
+    "playwright>=1.65.2",
+    "bs4>=0.0.2",
 ]
 
 [project.scripts]

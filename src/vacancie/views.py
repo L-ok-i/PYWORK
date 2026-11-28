@@ -1,6 +1,6 @@
 from django.shortcuts import get_object_or_404, render
 from django.core.paginator import Paginator
-from django.db.models import F
+from django.db.models import F, Count
 from django.core.cache import cache
 from .models import Vacancy, Skill, EmploymentType
 from .filters import filter_vacancies
@@ -19,8 +19,16 @@ def vacancy_list(request):
     qs = Vacancy.objects.published().with_related()
     qs = filter_vacancies(qs, request.GET)
 
-    paginator = Paginator(qs, 10)
+    paginator = Paginator(qs, 20)
     page = paginator.get_page(request.GET.get("page"))
+
+    popular_skills = (
+        Skill.objects.annotate(vacancy_count=Count('vacancies'))
+        .filter(vacancy_count__gt=0)
+        .order_by('-vacancy_count')[:10]
+    )
+    
+    all_skill_names = Skill.objects.values_list('name', flat=True).order_by('name')
 
     query_params = request.GET.copy()
     if 'page' in query_params:
@@ -32,6 +40,8 @@ def vacancy_list(request):
     context = {
         "page_obj": page,
         "vacancies": page.object_list,
+        "popular_skills": popular_skills,
+        "all_skill_names": all_skill_names,
         "skills": Skill.objects.all(),
         "employment_types": EmploymentType.choices,
         "total": paginator.count,

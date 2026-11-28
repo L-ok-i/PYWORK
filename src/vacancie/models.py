@@ -77,6 +77,8 @@ class Vacancy(models.Model):
         verbose_name="Работодатель",
     )
 
+    source = models.CharField(max_length=50, blank=True, null=True, verbose_name="Источник")
+    external_id = models.CharField(max_length=255, blank=True, null=True, verbose_name="ID на внешнем сайте")
     title = models.CharField(max_length=200, verbose_name="Название вакансии")
     description = models.TextField(verbose_name="Описание")
     requirements = models.TextField(blank=True, default="", verbose_name="Требования")
@@ -87,7 +89,7 @@ class Vacancy(models.Model):
     company_logo = models.ImageField(upload_to=company_logo_path, blank=True, null=True)
     company_website = models.URLField(blank=True, null=True, verbose_name="Сайт компании")
 
-    city = models.CharField(max_length=100, blank=True, default="", verbose_name="Город")
+    city = models.CharField(max_length=255, blank=True, default="", verbose_name="Город")
     is_remote = models.BooleanField(default=False, verbose_name="Удалённо")
 
     salary_min = models.PositiveIntegerField(blank=True, null=True, verbose_name="Зарплата от")
@@ -128,6 +130,12 @@ class Vacancy(models.Model):
         verbose_name = "Вакансия"
         verbose_name_plural = "Вакансии"
         ordering = ("-published_at", "-created_at")
+        constraints = [
+            models.UniqueConstraint(
+                fields=['source', 'external_id'], 
+                name='unique_source_external_id'
+            )
+        ]
         indexes = [
             models.Index(fields=["status", "-published_at"]),
             models.Index(fields=["city"]),

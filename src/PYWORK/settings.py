@@ -2,6 +2,8 @@ from pathlib import Path
 from datetime import timedelta
 import environ
 import os
+from celery.schedules import crontab
+
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -32,8 +34,10 @@ INSTALLED_APPS = [
     'rest_framework',
     'rest_framework_simplejwt',
     'django_extensions',
+    'django_celery_beat',
     'account.apps.AccountConfig',
-    'vacancie.apps.VacancieConfig'
+    'vacancie.apps.VacancieConfig',
+    'scraper.apps.ScraperConfig'
 ]
 
 MIDDLEWARE = [
@@ -196,6 +200,16 @@ RATELIMIT_FAIL_OPEN = False
 CELERY_BROKER_URL = ENV("CELERY_BROKER_URL")
 CELERY_RESULT_BACKEND = ENV("CELERY_RESULT_BACKEND")
 CELERY_TIMEZONE = 'Europe/Moscow'
+DJANGO_CELERY_BEAT_TZ_AWARE = False
+CELERY_BEAT_SCHEDULER = 'django_celery_beat.schedulers:DatabaseScheduler'
+
+CELERY_BEAT_SCHEDULE = {
+    'hh-parser-hourly': {
+        'task': 'scraper.tasks.run_hh_parser_task',
+        'schedule': 3600.0,
+        'kwargs': {'new': True},
+    },
+}
 
 # SESSION_COOKIE_SECURE = not DEBUG
 # CSRF_COOKIE_SECURE = not DEBUG
