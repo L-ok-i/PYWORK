@@ -11,19 +11,19 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ('account', '0001_initial'),
-        ('vacancie', '0001_initial'),
+        ('vacancy', '0001_initial'),
     ]
 
     operations = [
         migrations.AddField(
             model_name='seekerskill',
             name='skill',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='seeker_skills', to='vacancie.skill', verbose_name='Навык'),
+            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='seeker_skills', to='vacancy.skill', verbose_name='Навык'),
         ),
         migrations.AddField(
             model_name='seekerprofile',
             name='skills',
-            field=models.ManyToManyField(blank=True, related_name='seeker_profiles', through='account.SeekerSkill', to='vacancie.skill', verbose_name='Навыки'),
+            field=models.ManyToManyField(blank=True, related_name='seeker_profiles', through='account.SeekerSkill', to='vacancy.skill', verbose_name='Навыки'),
         ),
         migrations.AddField(
             model_name='telegramsocialaccount',

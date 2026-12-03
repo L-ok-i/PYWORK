@@ -1,7 +1,17 @@
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
+from datetime import timedelta
+import hashlib
+import re
 import uuid
+
+
+def build_content_hash(title, company_name):
+    raw = f"{title or ''} {company_name or ''}".lower()
+    normalized = re.sub(r"[^\w]+", " ", raw, flags=re.UNICODE)
+    normalized = " ".join(normalized.split())
+    return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
 
 
 def company_logo_path(instance, filename):
@@ -49,6 +59,15 @@ class VacancyQuerySet(models.QuerySet):
     def with_related(self):
         return self.select_related("employer").prefetch_related("skills")
 
+    def stale(self, days=None, now=None):
+        if days is None:
+            days = getattr(settings, "VACANCY_ARCHIVE_AFTER_DAYS", 30)
+        now = now or timezone.now()
+        return self.filter(
+            status=Vacancy.Status.PUBLISHED,
+            published_at__lt=now - timedelta(days=days),
+        )
+
 
 class Vacancy(models.Model):
     class Status(models.TextChoices):
@@ -80,6 +99,10 @@ class Vacancy(models.Model):
 
     source = models.CharField(max_length=50, blank=True, null=True, verbose_name="Источник")
     external_id = models.CharField(max_length=255, blank=True, null=True, verbose_name="ID на внешнем сайте")
+    content_hash = models.CharField(
+        max_length=64, blank=True, default="", db_index=True, editable=False,
+        verbose_name="Хэш содержимого",
+    )
     title = models.CharField(max_length=200, verbose_name="Название вакансии")
     description = models.TextField(verbose_name="Описание")
     requirements = models.TextField(blank=True, default="", verbose_name="Требования")
@@ -87,7 +110,7 @@ class Vacancy(models.Model):
     conditions = models.TextField(blank=True, default="", verbose_name="Условия")
 
     company_name = models.CharField(max_length=255, blank=True, default="", verbose_name="Компания")
-    company_logo = models.ImageField(upload_to=company_logo_path, blank=True, null=True)
+    company_logo = models.ImageField(upload_to=company_logo_path, blank=True, null=True, verbose_name="Логотип компании")
     company_website = models.URLField(blank=True, null=True, verbose_name="Сайт компании")
 
     city = models.CharField(max_length=255, blank=True, default="", verbose_name="Город")
@@ -109,7 +132,9 @@ class Vacancy(models.Model):
         blank=True, default="", verbose_name="Английский",
     )
     
-    employment_types = models.CharField(max_length=255, choices=EmploymentType.choices, blank=True, default="", verbose_name="Тип занятости")
+    employment_types = models.CharField(
+        max_length=255, blank=True, default="", verbose_name="Тип занятости"
+    )
 
     skills = models.ManyToManyField(
         Skill, blank=True, related_name="vacancies", verbose_name="Навыки"
@@ -144,8 +169,28 @@ class Vacancy(models.Model):
         ]
 
     def save(self, *args, **kwargs):
-        if self.status == self.Status.PUBLISHED and not self.published_at:
-            self.published_at = timezone.now()
+        self.content_hash = build_content_hash(self.title, self.company_name)
+
+        update_fields = kwargs.get("update_fields")
+        if update_fields is not None:
+            kwargs["update_fields"] = list(set(update_fields) | {"content_hash"})
+
+        if self.status == self.Status.PUBLISHED:
+            previous_status = None
+            if self.pk is not None:
+                previous_status = (
+                    Vacancy.objects.filter(pk=self.pk)
+                    .values_list("status", flat=True)
+                    .first()
+                )
+
+            if not self.published_at or previous_status not in (None, self.Status.PUBLISHED):
+                self.published_at = timezone.now()
+                if update_fields is not None:
+                    kwargs["update_fields"] = list(
+                        set(kwargs["update_fields"]) | {"published_at"}
+                    )
+
         super().save(*args, **kwargs)
 
     @property

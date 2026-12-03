@@ -5,7 +5,7 @@ from django.conf.urls.static import static
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('vacancies/', include('vacancie.urls')),
+    path('vacancies/', include('vacancy.urls')),
     path('', include('account.urls')),
 ]
 

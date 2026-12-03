@@ -5,16 +5,13 @@ from .models import User, SeekerProfile, EmployerProfile
 
 
 def _ensure_profile(user):
-    """Создаёт профиль пользователя только если роль выбрана."""
     if not user.role_selected:
         return
 
     if user.role == User.Role.SEEKER:
-        # Удаляем профиль работодателя, если он есть (несоответствие роли)
         EmployerProfile.objects.filter(user=user).delete()
         SeekerProfile.objects.get_or_create(user=user)
     elif user.role == User.Role.EMPLOYER:
-        # Удаляем профиль соискателя, если он есть (несоответствие роли)
         SeekerProfile.objects.filter(user=user).delete()
         EmployerProfile.objects.get_or_create(user=user)
 
@@ -22,7 +19,7 @@ def _ensure_profile(user):
 @receiver(post_save, sender=User)
 def create_user_profile(sender, instance, created, **kwargs):
     if created:
-        return  # Не создаём профиль при регистрации — роль ещё не выбрана
+        return
 
 
 @receiver(user_logged_in)

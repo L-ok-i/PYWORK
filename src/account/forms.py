@@ -1,8 +1,8 @@
 from django import forms
 from django.contrib.auth import get_user_model
 from .models import SeekerProfile, EmployerProfile, WorkExperience, Education, SeekerSkill
-from vacancie.models import EmploymentType
-from vacancie.models import Skill
+from vacancy.models import EmploymentType
+from vacancy.models import Skill
 
 User = get_user_model()
 
@@ -132,8 +132,10 @@ class EducationForm(forms.ModelForm):
 class SeekerSkillForm(forms.Form):
     skill = forms.ModelChoiceField(
         queryset=Skill.objects.all(),
-        empty_label="Выберите навык",
-        widget=forms.Select(attrs={"class": "form-input"}),
+        error_messages={
+            "required": "Выберите навык из списка.",
+            "invalid_choice": "Такого навыка нет в списке — выберите из подсказок.",
+        },
     )
     level = forms.ChoiceField(
         choices=SeekerSkill.Level.choices,

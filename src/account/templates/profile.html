@@ -11,6 +11,8 @@
 {% block content %}
 <div class="profile-page">
 
+    {% if skills_json %}{{ skills_json|json_script:"profile-skills-data" }}{% endif %}
+
     <!-- HEADER -->
     <div class="profile-welcome">
         <h1>Личный кабинет</h1>
@@ -125,7 +127,25 @@
 
                     {% if active_form %}
                         <div class="edit-divider">
-                            {{ active_form.as_p }}
+                            {% if user.role == "SEEKER" %}
+                                {% for field in active_form %}
+                                    <p class="edit-field{% if field.errors %} has-error{% endif %}">
+                                        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                                        {{ field }}
+                                        {% if field.help_text %}
+                                            <span class="helptext">{{ field.help_text }}</span>
+                                        {% endif %}
+                                        {% for error in field.errors %}
+                                            <span class="field-error">{{ error }}</span>
+                                        {% endfor %}
+                                    </p>
+                                    {% if field.name == "desired_position" %}
+                                        {% include "_skills_editor.html" %}
+                                    {% endif %}
+                                {% endfor %}
+                            {% else %}
+                                {{ active_form.as_p }}
+                            {% endif %}
                         </div>
                     {% endif %}
 
@@ -168,27 +188,6 @@
                                     {% endif %}
                                 </div>
                             {% endfor %}
-                        </div>
-                    {% endif %}
-
-                    {% if skill_form and user.role == "SEEKER" %}
-                        <div class="edit-divider">
-                            <h5>Навыки</h5>
-
-                            {% if seeker_profile.seeker_skills.all %}
-                                <ul class="skill-list">
-                                    {% for ss in seeker_profile.seeker_skills.all %}
-                                        <li class="skill-list-item">
-                                            <span>{{ ss.skill.name }} — {{ ss.get_level_display }}</span>
-                                            <button type="submit" form="remove-skill-{{ ss.skill.id }}"
-                                                    class="btn btn-danger"
-                                                    style="padding:5px 12px; font-size:12px;">
-                                                ✕ Удалить
-                                            </button>
-                                        </li>
-                                    {% endfor %}
-                                </ul>
-                            {% endif %}
                         </div>
                     {% endif %}
 
@@ -463,6 +462,7 @@
 
 
 {% block extra_js %}
+<script src="{% static 'account/js/skills_autocomplete.js' %}"></script>
 <script>
     function toggleEdit() {
         const url = new URL(window.location.href);

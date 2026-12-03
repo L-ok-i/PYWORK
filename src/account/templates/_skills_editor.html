@@ -1,0 +1,66 @@
+{% comment %}
+Редактор навыков соискателя. Вставляется в форму профиля сразу после
+«Желаемой должности». Новые навыки копятся на клиенте и сохраняются
+вместе с профилем по кнопке «Сохранить изменения».
+{% endcomment %}
+<div class="skill-editor" data-skill-picker>
+    <h5>Навыки</h5>
+
+    {% if seeker_profile.seeker_skills.all %}
+        <ul class="skill-list">
+            {% for ss in seeker_profile.seeker_skills.all %}
+                <li class="skill-list-item">
+                    <span>{{ ss.skill.name }} — {{ ss.get_level_display }}</span>
+                    <button type="submit" form="remove-skill-{{ ss.skill.id }}"
+                            class="btn btn-danger"
+                            style="padding:5px 12px; font-size:12px;">
+                        ✕ Удалить
+                    </button>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="skill-list-empty">Навыки пока не добавлены.</p>
+    {% endif %}
+
+    <ul class="skill-pending" data-skill-pending hidden></ul>
+
+    <div class="skill-add">
+        <div class="skill-add__search">
+            <input type="text"
+                   class="form-input"
+                   data-skill-search
+                   placeholder="Начните вводить: Python, Django, SQL…"
+                   autocomplete="off"
+                   role="combobox"
+                   aria-autocomplete="list"
+                   aria-controls="skill-suggest"
+                   aria-expanded="false">
+            <div class="skill-suggest"
+                 id="skill-suggest"
+                 data-skill-suggest
+                 role="listbox"
+                 hidden></div>
+        </div>
+
+        <select class="form-input" data-skill-level aria-label="Уровень владения">
+            {% for value, label in skill_form.fields.level.choices %}
+                <option value="{{ value }}">{{ label }}</option>
+            {% endfor %}
+        </select>
+
+        <button type="button" class="btn btn-primary" data-skill-add>
+            + Добавить
+        </button>
+    </div>
+
+    <input type="hidden" name="new_skills" value="[]" data-skill-store>
+
+    <p class="skill-add__hint" data-skill-hint>
+        Выберите навык из подсказок — он сохранится вместе с профилем.
+    </p>
+
+    {% if pending_skills %}
+        {{ pending_skills|json_script:"pending-skills-data" }}
+    {% endif %}
+</div>

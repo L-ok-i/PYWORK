@@ -33,4 +33,4 @@ class VacancyAdmin(admin.ModelAdmin):
     def run_parser_view(self, request):
         run_hh_parser_task.delay()
         messages.success(request, "Парсер HH успешно запущен в фоне (Celery).")
-        return HttpResponseRedirect(request.META.get('HTTP_REFERER', reverse('admin:vacancie_vacancy_changelist')))
+        return HttpResponseRedirect(request.META.get('HTTP_REFERER', reverse('admin:vacancy_vacancy_changelist')))

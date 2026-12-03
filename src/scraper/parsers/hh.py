@@ -2,7 +2,7 @@ import asyncio
 from playwright.async_api import async_playwright
 from asgiref.sync import sync_to_async
 from bs4 import BeautifulSoup
-from vacancie.models import Vacancy
+from vacancy.models import Vacancy
 import logging
 import random
 import re

@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Новая вакансия — PyWork{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'vacancy/css/vacancy.css' %}">
+<link rel="stylesheet" href="{% static 'vacancy/css/vacancy_form.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="vacancy-form-page">
+
+    <div class="vacancy-form-page__head">
+        <a href="{% url 'vacancies:list' %}" class="vacancy-detail__back">← К вакансиям</a>
+        <h1 class="vacancy-form-page__title">Новая вакансия</h1>
+        <p class="vacancy-form-page__subtitle">
+            Заполните информацию о вакансии — она сразу появится в каталоге.
+        </p>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" class="vacancy-form" novalidate>
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="form-alert">
+                {% for error in form.non_field_errors %}
+                    <p>{{ error }}</p>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <!-- ==================== ОСНОВНОЕ ==================== -->
+        <section class="form-section">
+            <h2 class="form-section__title"><span class="form-section__num">1</span> Основное</h2>
+
+            <div class="form-grid">
+                <div class="form-grid__full">
+                    {% include "_vacancy_form_field.html" with field=form.title %}
+                </div>
+
+                <div>
+                    {% include "_vacancy_form_field.html" with field=form.company_name %}
+                </div>
+                <div>
+                    {% include "_vacancy_form_field.html" with field=form.city %}
+                </div>
+
+                <div>
+                    {% include "_vacancy_form_field.html" with field=form.company_website %}
+                </div>
+                <div>
+                    {% include "_vacancy_form_field.html" with field=form.company_logo %}
+                </div>
+
+                <div class="form-grid__full">
+                    <div class="form-group form-group--check">
+                        <label class="form-check">
+                            {{ form.is_remote }}
+                            <span>{{ form.is_remote.label }}</span>
+                        </label>
+                        {% if form.is_remote.help_text %}
+                            <p class="form-hint">{{ form.is_remote.help_text }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== УСЛОВИЯ ==================== -->
+        <section class="form-section">
+            <h2 class="form-section__title"><span class="form-section__num">2</span> Условия и зарплата</h2>
+
+            <div class="form-grid">
+                <div>
+                    {% include "_vacancy_form_field.html" with field=form.salary_min %}
+                </div>
+                <div>
+                    {% include "_vacancy_form_field.html" with field=form.salary_max %}
+                </div>
+
+                <div>
+                    {% include "_vacancy_form_field.html" with field=form.currency %}
+                </div>
+                <div>
+                    <div class="form-group form-group--check">
+                        <label class="form-check">
+                            {{ form.salary_negotiable }}
+                            <span>{{ form.salary_negotiable.label }}</span>
+                        </label>
+                        {% if form.salary_negotiable.help_text %}
+                            <p class="form-hint">{{ form.salary_negotiable.help_text }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div>
+                    {% include "_vacancy_form_field.html" with field=form.experience_years_min %}
+                </div>
+                <div>
+                    {% include "_vacancy_form_field.html" with field=form.english_level %}
+                </div>
+
+                <div class="form-grid__full">
+                    <div class="form-group{% if form.employment_types.errors %} has-error{% endif %}">
+                        <span class="form-label">{{ form.employment_types.label }}</span>
+                        <div class="form-pills">
+                            {% for checkbox in form.employment_types %}
+                                <label class="form-pill">
+                                    {{ checkbox.tag }}
+                                    <span>{{ checkbox.choice_label }}</span>
+                                </label>
+                            {% endfor %}
+                        </div>
+                        {% for error in form.employment_types.errors %}
+                            <p class="form-error">{{ error }}</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== НАВЫКИ ==================== -->
+        <section class="form-section">
+            <h2 class="form-section__title"><span class="form-section__num">3</span> Навыки</h2>
+            <p class="form-section__note">
+                Начните вводить название технологии — выберите всё, что используется в вакансии.
+            </p>
+
+            <div class="skills-picker" data-skills-picker>
+                <div class="skills-picker__selected" data-skills-selected></div>
+
+                <input type="text"
+                       class="skills-picker__search"
+                       data-skills-search
+                       placeholder="Поиск навыка: Django, Docker, PostgreSQL…"
+                       autocomplete="off"
+                       aria-label="Поиск навыка">
+
+                <div class="skills-picker__list" data-skills-list></div>
+
+                <p class="skills-picker__hint" data-skills-hint>Навыки не выбраны — можно пропустить</p>
+            </div>
+
+            {% for error in form.skills.errors %}
+                <p class="form-error">{{ error }}</p>
+            {% endfor %}
+        </section>
+
+        <!-- ==================== ОПИСАНИЕ ==================== -->
+        <section class="form-section">
+            <h2 class="form-section__title"><span class="form-section__num">4</span> Описание</h2>
+
+            <div class="form-grid">
+                <div class="form-grid__full">
+                    {% include "_vacancy_form_field.html" with field=form.description %}
+                </div>
+                <div class="form-grid__full">
+                    {% include "_vacancy_form_field.html" with field=form.requirements %}
+                </div>
+                <div class="form-grid__full">
+                    {% include "_vacancy_form_field.html" with field=form.responsibilities %}
+                </div>
+                <div class="form-grid__full">
+                    {% include "_vacancy_form_field.html" with field=form.conditions %}
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== ПУБЛИКАЦИЯ ==================== -->
+        <section class="form-section">
+            <h2 class="form-section__title"><span class="form-section__num">5</span> Публикация</h2>
+
+            <div class="form-grid">
+                <div>{% include "_vacancy_form_field.html" with field=form.status %}</div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Создать вакансию</button>
+                <a href="{% url 'vacancies:list' %}" class="btn btn-secondary">Отмена</a>
+            </div>
+        </section>
+
+        {{ skills_json|json_script:"skills-data" }}
+        {{ selected_skill_ids|json_script:"skills-selected" }}
+    </form>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'vacancy/js/vacancy_form.js' %}"></script>
+{% endblock %}

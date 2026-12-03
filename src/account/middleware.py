@@ -3,9 +3,6 @@ from django.urls import reverse
 
 
 class RoleSelectionMiddleware:
-    """Перенаправляет аутентифицированных пользователей на выбор роли,
-    если они ещё не выбрали её."""
-
     def __init__(self, get_response):
         self.get_response = get_response
 
@@ -17,11 +14,10 @@ class RoleSelectionMiddleware:
         if not request.user.is_authenticated:
             return None
 
-        # Добавляем callback авторизации в исключения
         allowed_urls = [
             reverse("select_role"),
             reverse("logout"),
-            reverse("telegram_callback"),  # Исключаем ТГ-коллбэк
+            reverse("telegram_callback"), 
         ]
         
         if request.path not in allowed_urls and not request.path.startswith("/admin/"):
@@ -33,8 +29,6 @@ class RoleSelectionMiddleware:
 
 
 class ContentSecurityPolicyMiddleware:
-    """Добавляет заголовки Content-Security-Policy для безопасности."""
-
     def __init__(self, get_response):
         self.get_response = get_response
 

@@ -1,6 +1,7 @@
 # Django
 db.sqlite3
 media/
+staticfiles/
 
 # Certificates / keys
 *.crt
@@ -14,6 +15,8 @@ build/
 dist/
 wheels/
 *.egg-info
+celerybeat*
+debug.log
 
 # Virtual environments
 .venv
@@ -21,4 +24,3 @@ wheels/
 
 plan.md
 opencode.json
-opencode-skills/

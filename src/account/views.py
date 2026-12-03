@@ -1,5 +1,6 @@
 import hmac
 import hashlib
+import json
 import time
 import logging
 import uuid
@@ -30,6 +31,7 @@ from account.forms import (
     UserForm, SeekerProfileForm, EmployerProfileForm,
     WorkExperienceForm, EducationForm, SeekerSkillForm,
 )
+from vacancy.models import Skill
 
 from django_ratelimit.decorators import ratelimit
 
@@ -362,8 +364,6 @@ def profile_view(request, username=None):
         active_form_class = None
 
     if request.method == "POST" and is_own_profile:
-        if "add_skill" in request.POST:
-            return _handle_add_skill(request, active_profile)
         if "remove_skill" in request.POST:
             return _handle_remove_skill(request, active_profile)
         return _handle_save_profile(request, viewer, active_profile, active_form_class, edit_profile)
@@ -378,6 +378,7 @@ def profile_view(request, username=None):
     work_formset = None
     education_formset = None
     skill_form = None
+    skills_json = None
     if is_own_profile and profile_user.role == User.Role.SEEKER and seeker_profile:
         work_formset = WorkExperienceFormSet(
             queryset=WorkExperience.objects.filter(seeker=seeker_profile),
@@ -388,6 +389,7 @@ def profile_view(request, username=None):
             prefix="education",
         )
         skill_form = SeekerSkillForm()
+        skills_json = list(Skill.objects.order_by("name").values("id", "name"))
 
     context = {
         "user": profile_user,
@@ -402,6 +404,7 @@ def profile_view(request, username=None):
         "work_formset": work_formset,
         "education_formset": education_formset,
         "skill_form": skill_form,
+        "skills_json": skills_json,
     }
     return render(request, "profile.html", context)
 
@@ -460,11 +463,18 @@ def _handle_save_profile(request, user, active_profile, active_form_class, edit_
                     obj = form.save(commit=False)
                     obj.seeker = active_profile
                     obj.save()
+        if user.role == User.Role.SEEKER and active_profile:
+            _apply_pending_skills(active_profile, request)
         messages.success(request, "Профиль обновлён")
         return redirect("profile")
 
     messages.error(request, "Исправьте ошибки в форме")
     skill_form = SeekerSkillForm() if user.role == User.Role.SEEKER else None
+    skills_json = (
+        list(Skill.objects.order_by("name").values("id", "name"))
+        if skill_form
+        else None
+    )
     context = {
         "user": user,
         "user_form": user_form,
@@ -474,23 +484,87 @@ def _handle_save_profile(request, user, active_profile, active_form_class, edit_
         "work_formset": work_formset,
         "education_formset": education_formset,
         "skill_form": skill_form,
+        "skills_json": skills_json,
+        "pending_skills": _pending_skills_payload(request),
         "edit_profile": True,
     }
     return render(request, "profile.html", context)
 
 
-def _handle_add_skill(request, active_profile):
-    skill_form = SeekerSkillForm(request.POST)
-    if skill_form.is_valid():
-        SeekerSkill.objects.get_or_create(
-            seeker=active_profile,
-            skill=skill_form.cleaned_data["skill"],
-            defaults={"level": skill_form.cleaned_data["level"]},
+def _parse_pending_skills(request):
+    raw = request.POST.get("new_skills") or "[]"
+    try:
+        items = json.loads(raw)
+    except (TypeError, ValueError):
+        return []
+
+    if not isinstance(items, list):
+        return []
+
+    parsed = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        try:
+            skill_id = int(item.get("id"))
+        except (TypeError, ValueError):
+            continue
+
+        level = item.get("level")
+        if level not in SeekerSkill.Level.values:
+            level = SeekerSkill.Level.BASIC
+
+        parsed.append((skill_id, level))
+    return parsed
+
+
+def _apply_pending_skills(seeker_profile, request):
+    pairs = _parse_pending_skills(request)
+    if not pairs:
+        return 0
+
+    skills_by_id = Skill.objects.in_bulk([skill_id for skill_id, _ in pairs])
+    created = 0
+    for skill_id, level in pairs:
+        skill = skills_by_id.get(skill_id)
+        if skill is None:
+            continue
+        _, was_created = SeekerSkill.objects.get_or_create(
+            seeker=seeker_profile,
+            skill=skill,
+            defaults={"level": level},
         )
-        messages.success(request, "Навык добавлен")
-    else:
-        messages.error(request, "Выберите навык из списка")
-    return redirect("profile")
+        created += int(was_created)
+    return created
+
+
+def _pending_skills_payload(request):
+    pairs = _parse_pending_skills(request)
+    if not pairs:
+        return []
+
+    skills_by_id = Skill.objects.in_bulk([skill_id for skill_id, _ in pairs])
+    labels = dict(SeekerSkill.Level.choices)
+    payload = []
+    seen = set()
+
+    for skill_id, level in pairs:
+        if skill_id in seen:
+            continue
+        skill = skills_by_id.get(skill_id)
+        if skill is None:
+            continue
+
+        seen.add(skill_id)
+        payload.append(
+            {
+                "id": skill_id,
+                "name": skill.name,
+                "level": level,
+                "levelLabel": labels.get(level, ""),
+            }
+        )
+    return payload
 
 
 def _handle_remove_skill(request, active_profile):
@@ -504,7 +578,7 @@ def _handle_remove_skill(request, active_profile):
         messages.success(request, "Навык удалён")
     except (SeekerSkill.DoesNotExist, ValueError):
         messages.error(request, "Навык не найден")
-    return redirect("profile")
+    return redirect(f"{reverse('profile')}?edit_profile=1")
 
 
 @login_required

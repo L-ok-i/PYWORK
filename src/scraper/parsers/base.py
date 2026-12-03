@@ -1,4 +1,4 @@
-from vacancie.models import Vacancy, Skill
+from vacancy.models import Vacancy, Skill, build_content_hash
 from abc import ABC, abstractmethod
 import re
 import copy
@@ -29,25 +29,48 @@ class BaseParser(ABC):
 
         for data in vacancies_data:
             try:
-                obj, created = Vacancy.objects.update_or_create(
-                    source=self.source_name,
-                    external_id=data['external_id'],
-                    defaults={
-                        'employer': system_employer,
-                        'title': data['title'],
-                        'description': data.get('description', ''),
-                        "requirements": data.get('requirements', ''),
-                        "responsibilities": data.get('responsibilities', ''),
-                        "conditions": data.get('conditions', ''),
-                        'company_name': data.get('company_name', ''),
-                        'city': data.get('city', ''),
-                        'salary_min': data.get('salary_min'),
-                        'salary_max': data.get('salary_max'),
-                        'is_remote': data.get('is_remote', False),
-                        'experience_years_min': data.get("experience_years_min"),
-                        'status': Vacancy.Status.PUBLISHED,
-                    }
+                external_id = data['external_id']
+                defaults = {
+                    'employer': system_employer,
+                    'title': data['title'],
+                    'description': data.get('description', ''),
+                    "requirements": data.get('requirements', ''),
+                    "responsibilities": data.get('responsibilities', ''),
+                    "conditions": data.get('conditions', ''),
+                    'company_name': data.get('company_name', ''),
+                    'city': data.get('city', ''),
+                    'salary_min': data.get('salary_min'),
+                    'salary_max': data.get('salary_max'),
+                    'is_remote': data.get('is_remote', False),
+                    'experience_years_min': data.get("experience_years_min"),
+                    'status': Vacancy.Status.PUBLISHED,
+                }
+                content_hash = build_content_hash(
+                    data['title'], data.get('company_name', '')
                 )
+
+                obj = Vacancy.objects.filter(
+                    source=self.source_name, external_id=external_id
+                ).first()
+                created = False
+
+                if obj is None:
+                    # Вакансия уже встречалась в другом источнике — не плодим дубль
+                    obj = Vacancy.objects.filter(content_hash=content_hash).first()
+                    if obj is not None:
+                        logger.info(
+                            "[%s] Дубликат «%s» (%s) уже есть как %s:%s — обновляю существующую",
+                            self.source_name, data['title'],
+                            data.get('company_name', ''), obj.source, obj.external_id,
+                        )
+
+                if obj is None:
+                    obj = Vacancy(source=self.source_name, external_id=external_id)
+                    created = True
+
+                for field, value in defaults.items():
+                    setattr(obj, field, value)
+                obj.save()
 
                 skill_names = data.get('skills', [])
                 if skill_names:

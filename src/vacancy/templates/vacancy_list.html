@@ -4,7 +4,7 @@
 {% block title %}Вакансии — PyWork{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'vacancie/css/vacancie.css' %}">
+<link rel="stylesheet" href="{% static 'vacancy/css/vacancy.css' %}">
 {% endblock %}
 
 
@@ -46,58 +46,64 @@
             <div class="vacancy-filters__group">
                 <label class="vacancy-filters__label">Тип занятости</label>
                 {% for et in employment_types %}
-                    <label class="vacancy-filters__check">
+                    <label class="vacancy-check">
                         <input type="checkbox"
                                name="employment"
                                value="{{ et.0 }}"
                                {% if et.0 in selected_employment %}checked{% endif %}>
-                        {{ et.1 }}
+                        <span class="vacancy-check__box" aria-hidden="true"></span>
+                        <span class="vacancy-check__text">{{ et.1 }}</span>
                     </label>
                 {% endfor %}
             </div>
 
             <div class="vacancy-filters__group">
-                <label class="vacancy-filters__label">Навыки</label>
-                {% for skill in popular_skills %}
-                    <label class="vacancy-filters__check">
-                        <input type="checkbox"
-                               name="skill"
-                               value="{{ skill.id }}"
-                               {% if skill.id|stringformat:"s" in selected_skills %}checked{% endif %}>
-                        {{ skill.name }}
-                    </label>
-                {% empty %}
-                    <span style="color: var(--silver-muted); font-size: 13px;">
-                        Навыки пока не добавлены
-                    </span>
-                {% endfor %}
+                <label class="vacancy-filters__label" for="skill-search">Поиск навыка</label>
+                <div class="skill-filter" data-skill-filter>
+                    <div class="skill-filter__selected" data-skill-filter-selected>
+                        {% for skill in selected_skill_chips %}
+                            <span class="skill-chip" data-skill-id="{{ skill.id }}">
+                                <span class="skill-chip__label">{{ skill.name }}</span>
+                                <button type="button"
+                                        class="skill-chip__remove"
+                                        aria-label="Убрать {{ skill.name }}">×</button>
+                                <input type="hidden" name="skill" value="{{ skill.id }}">
+                            </span>
+                        {% endfor %}
+                    </div>
+
+                    <div class="skill-filter__field">
+                        <input type="text"
+                               id="skill-search"
+                               class="skill-filter__input"
+                               data-skill-filter-search
+                               placeholder="Например: Django"
+                               autocomplete="off"
+                               role="combobox"
+                               aria-autocomplete="list"
+                               aria-controls="skill-suggest"
+                               aria-expanded="false">
+                        <div class="skill-filter__suggest"
+                             id="skill-suggest"
+                             data-skill-filter-suggest
+                             role="listbox"
+                             hidden></div>
+                    </div>
+
+                    <p class="skill-filter__hint" data-skill-filter-hint>
+                        Начните вводить название — выберите навык из подсказок.
+                    </p>
+                </div>
             </div>
 
             <div class="vacancy-filters__group">
-                <label class="vacancy-filters__label" for="skill_name">Поиск навыка</label>
-                <input type="text"
-                       id="skill_name"
-                       name="skill_name"
-                       list="all-skills"
-                       placeholder="Например: Django"
-                       value="{{ request.GET.skill_name|default:'' }}"
-                       autocomplete="off">
-                
-                <!-- Список для автодополнения -->
-                <datalist id="all-skills">
-                    {% for name in all_skill_names %}
-                        <option value="{{ name }}">
-                    {% endfor %}
-                </datalist>
-            </div>
-
-            <div class="vacancy-filters__group">
-                <label class="vacancy-filters__check">
+                <label class="vacancy-check">
                     <input type="checkbox"
                            name="remote"
                            value="1"
                            {% if request.GET.remote == "1" %}checked{% endif %}>
-                    Удалённая работа
+                    <span class="vacancy-check__box" aria-hidden="true"></span>
+                    <span class="vacancy-check__text">Удалённая работа</span>
                 </label>
             </div>
 
@@ -122,41 +128,60 @@
 
         <div class="vacancies-header">
             <h1>Вакансии</h1>
-            <span class="vacancies-count">
-                Найдено: <strong>{{ total|default:0 }}</strong>
-            </span>
+            <div class="vacancies-header__aside">
+                {% if user.is_authenticated %}
+                    {% if user.role == "EMPLOYER" or user.is_staff %}
+                        <a href="{% url 'vacancies:create' %}" class="btn btn-primary">+ Разместить вакансию</a>
+                    {% endif %}
+                {% endif %}
+                <span class="vacancies-count">
+                    Найдено: <strong>{{ total|default:0 }}</strong>
+                </span>
+            </div>
         </div>
 
         {% for vacancy in vacancies %}
             <a href="{% url 'vacancies:detail' vacancy.pk %}" class="vacancy-card">
 
                 <div class="vacancy-card__head">
-                    <div>
-                        <h2 class="vacancy-card__title">{{ vacancy.title }}</h2>
-                        <div class="vacancy-card__company">
-                            {% if vacancy.company_name %}
-                                <strong>{{ vacancy.company_name }}</strong>
+                    <div class="vacancy-card__main">
+                        <div class="vacancy-card__logo">
+                            {% if vacancy.company_logo %}
+                                <img src="{{ vacancy.company_logo.url }}" alt="{{ vacancy.company_name }}">
                             {% else %}
-                                <strong>{{ vacancy.employer.username }}</strong>
+                                <div class="vacancy-card__logo-placeholder">🏢</div>
                             {% endif %}
-                            {% if vacancy.city %} · {{ vacancy.city }}{% endif %}
-                            {% if vacancy.is_remote %} · 🌍 Удалённо{% endif %}
+                        </div>
+                        
+                        <div class="vacancy-card__info">
+                            <h2 class="vacancy-card__title">{{ vacancy.title }}</h2>
+                            <div class="vacancy-card__company">
+                                {% if vacancy.company_name %}
+                                    <strong>{{ vacancy.company_name }}</strong>
+                                {% else %}
+                                    <strong>{{ vacancy.employer.username }}</strong>
+                                {% endif %}
+                                {% if vacancy.city %} · {{ vacancy.city }}{% endif %}
+                                {% if vacancy.is_remote %} · 🌍 Удалённо{% endif %}
+                            </div>
                         </div>
                     </div>
 
-                    {% if vacancy.salary_negotiable %}
-                        <span class="vacancy-card__salary is-negotiable">По договорённости</span>
-                    {% elif vacancy.salary_min or vacancy.salary_max %}
-                        <span class="vacancy-card__salary">
-                            {% if vacancy.salary_min and vacancy.salary_max %}
-                                {{ vacancy.salary_min }}—{{ vacancy.salary_max }} {{ vacancy.get_currency_display }}
-                            {% elif vacancy.salary_min %}
-                                от {{ vacancy.salary_min }} {{ vacancy.get_currency_display }}
-                            {% else %}
-                                до {{ vacancy.salary_max }} {{ vacancy.get_currency_display }}
-                            {% endif %}
-                        </span>
-                    {% endif %}
+                    <div class="vacancy-card__salary-wrapper">
+                        {% if vacancy.salary_negotiable %}
+                            <span class="vacancy-card__salary is-negotiable">По договорённости</span>
+                        {% elif vacancy.salary_min or vacancy.salary_max %}
+                            <span class="vacancy-card__salary">
+                                {% if vacancy.salary_min and vacancy.salary_max %}
+                                    {{ vacancy.salary_min }}—{{ vacancy.salary_max }} {{ vacancy.get_currency_display }}
+                                {% elif vacancy.salary_min %}
+                                    от {{ vacancy.salary_min }} {{ vacancy.get_currency_display }}
+                                {% else %}
+                                    до {{ vacancy.salary_max }} {{ vacancy.get_currency_display }}
+                                {% endif %}
+                            </span>
+                        {% endif %}
+                    </div>
                 </div>
 
                 <div class="vacancy-card__meta">
@@ -232,4 +257,10 @@
 
     </div>
 </div>
+
+{{ skills_json|json_script:"skill-filter-data" }}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'vacancy/js/skill_filter.js' %}"></script>
 {% endblock %}

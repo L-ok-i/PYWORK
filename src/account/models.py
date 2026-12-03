@@ -1,6 +1,6 @@
 from django.contrib.auth.models import AbstractUser, UserManager
 from django.db import models
-from vacancie.models import Skill, EmploymentType
+from vacancy.models import Skill, EmploymentType
 from django.utils import timezone
 from datetime import timedelta
 import hashlib

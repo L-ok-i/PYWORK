@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}PyWork — Умный агрегатор вакансий{% endblock %}
+
+{% block main_class %}main--home{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'account/css/home.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="home-page">
+    <section class="hero" id="hero">
+        <!-- Контейнер для частиц -->
+        <div class="particles-container"></div>
+        
+        <!-- Контейнер для летающих вакансий (за текстом) -->
+        <div id="hero-vacancies-container" class="hero-vacancies-container"></div>
+
+        <div class="hero-content">
+            <div class="hero-badge fade-in">
+                <span class="badge-dot"></span>
+                Умный агрегатор вакансий
+            </div>
+            <h1 class="hero-title fade-in">
+                Найди свою <span class="gradient-text">идеальную работу</span>
+                <br>в IT-сфере
+            </h1>
+            <p class="hero-subtitle fade-in">
+                Подключайся к лучшим компаниям и открывай для себя новые возможности.
+                База вакансий обновляется автоматически каждый час.
+            </p>
+            
+            <div class="search-container fade-in">
+                <form class="search-bar" action="{% url 'vacancies:list' %}" method="GET">
+                    <div class="search-input-wrapper">
+                        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <path d="M21 21l-4.35-4.35"></path>
+                        </svg>
+                        <input type="text" name="q" id="main-search-input" placeholder="Должность, ключевые слова или компания" 
+                               class="search-input" value="{{ request.GET.q|default:'' }}">
+                    </div>
+                    <button type="submit" class="search-btn">Найти</button>
+                </form>
+            </div>
+
+            <div class="hero-cta fade-in">
+                <a href="{% url 'vacancies:list' %}" class="btn btn-primary btn-lg">
+                    Смотреть вакансии
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 20px; height: 20px;">
+                        <path d="M5 12h14M12 5l7 7-7 7"></path>
+                    </svg>
+                </a>
+                {% if not user.is_authenticated %}
+                    <a href="{% url 'login' %}" class="btn btn-outline btn-lg">Войти</a>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    <!-- ... (Секции features и cta-section остаются без изменений) ... -->
+    <section class="features" id="features">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-tag">Почему мы?</span>
+                <h2 class="section-title">Создано для разработчиков</h2>
+                <p class="section-subtitle">Всё, что нужно для поиска идеальной работы</p>
+            </div>
+            
+            <div class="features-grid">
+                <div class="feature-card scroll-reveal">
+                    <div class="feature-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path></svg>
+                    </div>
+                    <h3>Отобранные вакансии</h3>
+                    <p>Только актуальные предложения от проверенных IT-компаний. Никакого спама и ботов.</p>
+                </div>
+
+                <div class="feature-card scroll-reveal">
+                    <div class="feature-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                    </div>
+                    <h3>Прямые отклики</h3>
+                    <p>Откликайтесь на вакансии напрямую. Без посредников и задержек.</p>
+                </div>
+
+                <div class="feature-card scroll-reveal">
+                    <div class="feature-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+                    </div>
+                    <h3>Умные фильтры</h3>
+                    <p>Фильтруйте по стеку технологий, зарплате, локации и удалёнке.</p>
+                </div>
+
+                <div class="feature-card scroll-reveal">
+                    <div class="feature-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                    </div>
+                    <h3>Приватность</h3>
+                    <p>Контролируйте свои данные. Никакого спама, полная конфиденциальность.</p>
+                </div>
+
+                <div class="feature-card scroll-reveal">
+                    <div class="feature-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                    </div>
+                    <h3>Обновления в реальном времени</h3>
+                    <p>Наш парсер собирает новые вакансии каждый час, чтобы вы ничего не пропустили.</p>
+                </div>
+
+                <div class="feature-card scroll-reveal">
+                    <div class="feature-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                    </div>
+                    <h3>Создано сообществом</h3>
+                    <p>Разработано разработчиками для разработчиков. Без лишней бюрократии.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="cta-section">
+        <div class="container">
+            <div class="cta-content">
+                <h2 class="cta-title">Готовы начать?</h2>
+                <p class="cta-subtitle">Присоединяйтесь к разработчикам, которые уже нашли свою dream job</p>
+                <div class="cta-buttons">
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'profile' %}" class="btn btn-primary btn-lg">Перейти в профиль</a>
+                    {% else %}
+                        <a href="{% url 'login' %}" class="btn btn-primary btn-lg">Войти в систему</a>
+                    {% endif %}
+                    <a href="{% url 'vacancies:list' %}" class="btn btn-outline-light btn-lg">Смотреть вакансии</a>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'account/js/home.js' %}"></script>
+{% endblock %}

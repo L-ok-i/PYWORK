@@ -36,7 +36,7 @@ INSTALLED_APPS = [
     'django_extensions',
     'django_celery_beat',
     'account.apps.AccountConfig',
-    'vacancie.apps.VacancieConfig',
+    'vacancy.apps.VacancyConfig',
     'scraper.apps.ScraperConfig'
 ]
 
@@ -135,6 +135,8 @@ STATICFILES_DIRS = [
     BASE_DIR / 'static',
 ]
 
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 MEDIA_URL = '/media/'
 
@@ -205,11 +207,17 @@ CELERY_RESULT_BACKEND = ENV("CELERY_RESULT_BACKEND")
 CELERY_TIMEZONE = 'Europe/Moscow'
 DJANGO_CELERY_BEAT_TZ_AWARE = False
 
+VACANCY_ARCHIVE_AFTER_DAYS = 30
+
 CELERY_BEAT_SCHEDULE = {
     'hh-parser-hourly': {
         'task': 'scraper.tasks.run_hh_parser_task',
         'schedule': 3600.0,
         'kwargs': {'new': True},
+    },
+    'archive-stale-vacancies-daily': {
+        'task': 'vacancy.tasks.archive_stale_vacancies_task',
+        'schedule': crontab(hour=3, minute=0),
     },
 }
 

@@ -66,8 +66,11 @@
                 </button>
 
                 {% if user.is_authenticated %}
+                    {% if user.role == "EMPLOYER" or user.is_staff %}
+                        <a href="{% url 'vacancies:create' %}" class="btn btn-primary">+ Вакансия</a>
+                    {% endif %}
                     <a href="{% url 'profile' %}" class="btn btn-outline">Профиль</a>
-                    <a href="{% url 'logout' %}" class="btn btn-primary">Выйти</a>
+                    <a href="{% url 'logout' %}" class="btn btn-secondary">Выйти</a>
                 {% else %}
                     <a href="{% url 'login' %}" class="btn btn-outline">Войти</a>
                 {% endif %}
@@ -98,7 +101,7 @@
     {% endblock %}
 
     <!-- MAIN -->
-    <main>
+    <main class="{% block main_class %}{% endblock %}">
         {% block content %}{% endblock %}
     </main>
 
